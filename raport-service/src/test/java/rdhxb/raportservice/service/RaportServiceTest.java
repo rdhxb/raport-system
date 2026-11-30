@@ -19,6 +19,7 @@ import rdhxb.common.finance.FinanceRabbit;
 import rdhxb.common.krs.KRSNumberModel;
 import rdhxb.common.krs.KrsData;
 import rdhxb.common.nip.NIPMessage;
+import rdhxb.common.summary.SummaryData;
 import rdhxb.raportservice.config.RabbitMqConfig;
 import rdhxb.raportservice.entity.Raport;
 import rdhxb.raportservice.entity.RaportSource;
@@ -527,6 +528,50 @@ public class RaportServiceTest {
         assertEquals(requestId, messCaptor.getValue().getRequestId());
         assertEquals(nipNum, messCaptor.getValue().getNIP());
 
+        verifyNoMoreInteractions(rabbitTemplate);
+    }
+
+    @Test
+    void sendToSummary_shouldResetFailedAiSourceAndResendSummaryData(){
+        // given
+        UUID requestId = UUID.randomUUID();
+
+        Raport raport = new Raport();
+        raport.setRequestId(requestId);
+
+        // old data from the failed attempt, must be cleared on retry
+        RaportSource failedSource = new RaportSource();
+        failedSource.setSource(Source.AI);
+        failedSource.setStatus(SourceStatus.FAILED);
+        failedSource.setRaport(raport);
+        failedSource.setErrorMessage("Timeout");
+        failedSource.setPayload("{}");
+        failedSource.setReceivedAt(Instant.parse("2026-01-01T10:00:00Z"));
+
+        SummaryData summaryData = new SummaryData();
+
+        // findById is called twice (sendToSummary and getRaport), one stub covers both
+        when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
+        when(raportSourceRepository.findByRaportRequestIdAndSource(requestId, Source.AI)).thenReturn(Optional.of(failedSource));
+        when(raportSourceToSummaryDataService.processRaport(any(), any())).thenReturn(summaryData);
+
+        // when
+        UUID result = raportService.sendToSummary(requestId);
+
+        // then
+        assertEquals(requestId, result);
+
+        // failed source reset to PENDING with old data cleared
+        assertEquals(SourceStatus.PENDING, failedSource.getStatus());
+        assertNull(failedSource.getErrorMessage());
+        assertNull(failedSource.getPayload());
+        assertNull(failedSource.getReceivedAt());
+
+        // the same source is saved, not a new one (unique raport_id + source)
+        verify(raportSourceRepository).save(failedSource);
+
+        // exactly the summary data built by summary service is sent
+        verify(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.SUMMARY_EXCHANGE), eq("summKey"), same(summaryData));
         verifyNoMoreInteractions(rabbitTemplate);
     }
 }

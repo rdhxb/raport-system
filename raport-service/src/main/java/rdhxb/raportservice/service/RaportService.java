@@ -273,9 +273,14 @@ public class RaportService {
             raportSource.setErrorMessage(null);
             raportSource.setPayload(null);
             raportSource.setReceivedAt(null);
+
+            raportSource.setStatus(SourceStatus.PENDING);
+            raportSourceRepository.save(raportSource);
         }else {
             generateRaportSource(raport,Source.AI);
         }
+
+
         RaportDto raportDto = getRaport(requestId);
         SummaryData summaryData = summaryDataService.processRaport(raportDto, mapper);
         rabbitTemplate.convertAndSend(RabbitMqConfig.SUMMARY_EXCHANGE, "summKey", summaryData);
