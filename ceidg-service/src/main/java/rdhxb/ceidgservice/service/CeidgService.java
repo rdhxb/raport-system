@@ -37,7 +37,7 @@ public class CeidgService {
     public RepliesModel receiveNipNumber(NIPMessage nipMessage){
 
         if (nipMessage.getNIP() == null){
-            return prepRepliesModel(nipMessage,null,Status.FAILED, "No NIP number in message, for request id : " + nipMessage.getRequestid());
+            return prepRepliesModel(nipMessage,null,Status.FAILED, "No NIP number in message, for request id : " + nipMessage.getRequestId());
         }else {
             try {
                 CeidgApiResponse data;
@@ -53,7 +53,7 @@ public class CeidgService {
                 if (data == null){
                     return prepRepliesModel(nipMessage,null,Status.NOT_FOUND, "CEIDG data not found for nip : " + nipMessage.getNIP());
                 }
-                CeidgModel ceidgModel = mapper.toCeidgModel(data,nipMessage.getRequestid());
+                CeidgModel ceidgModel = mapper.toCeidgModel(data,nipMessage.getRequestId());
                 replaceDataIfExist(ceidgModel);
                 CeidgData ceidgData = mapper.toCeidgData(ceidgModel);
                 return prepRepliesModel(nipMessage, ceidgData, Status.SUCCESS, "");
@@ -69,7 +69,7 @@ public class CeidgService {
     public RepliesModel prepRepliesModel(NIPMessage nipMessage, CeidgData data, Status status, String errorMessage){
 
         RepliesModel repliesModel = new RepliesModel();
-        repliesModel.setRequestId(nipMessage.getRequestid());
+        repliesModel.setRequestId(nipMessage.getRequestId());
         repliesModel.setSource(Source.CEIDG);
         repliesModel.setStatus(status);
         repliesModel.setPayload(data);

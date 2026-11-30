@@ -47,7 +47,7 @@ public class ServiceTest {
         String nipNum = "000000000";
         NIPMessage nipMessage = new NIPMessage();
         nipMessage.setNIP(nipNum);
-        nipMessage.setRequestid(id);
+        nipMessage.setRequestId(id);
 
         WlModel wlModel = new WlModel();
         wlModel.setNip(nipNum);
@@ -71,7 +71,7 @@ public class ServiceTest {
         String nipNum = "000000000";
         NIPMessage nipMessage = new NIPMessage();
         nipMessage.setNIP(nipNum);
-        nipMessage.setRequestid(id);
+        nipMessage.setRequestId(id);
 
         WlModel wlModel = new WlModel();
         wlModel.setNip(nipNum);
@@ -103,7 +103,7 @@ public class ServiceTest {
     public void shouldReturnFailedWhenNipIsNull(){
         UUID id = UUID.randomUUID();
         NIPMessage nipMessage = new NIPMessage();
-        nipMessage.setRequestid(id);
+        nipMessage.setRequestId(id);
 
         RepliesModel replies = wlService.receiveNipNumber(nipMessage);
 
@@ -122,7 +122,7 @@ public class ServiceTest {
         String nipNum = "000000000";
         NIPMessage nipMessage = new NIPMessage();
         nipMessage.setNIP(nipNum);
-        nipMessage.setRequestid(id);
+        nipMessage.setRequestId(id);
 
         when(wlClient.getData(nipNum)).thenThrow(new PermanentApiException("API error"));
 
@@ -145,7 +145,7 @@ public class ServiceTest {
         NIPMessage nipMessage = new NIPMessage();
 
         nipMessage.setNIP(nipNum);
-        nipMessage.setRequestid(id);
+        nipMessage.setRequestId(id);
 
         when(wlClient.getData(nipNum)).thenThrow(new IOException("timeout"));
 
@@ -161,7 +161,7 @@ public class ServiceTest {
         String nipNum = "000000000";
         NIPMessage nipMessage = new NIPMessage();
         nipMessage.setNIP(nipNum);
-        nipMessage.setRequestid(id);
+        nipMessage.setRequestId(id);
 
         when(wlMapper.toWlModel(any(), any())).thenReturn(null);
 

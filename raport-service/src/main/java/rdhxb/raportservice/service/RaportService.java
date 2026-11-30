@@ -60,7 +60,7 @@ public class RaportService {
 
     public void sendNipToExchangerFromKrs(UUID requestId, String nip){
         NIPMessage nipMessage = new NIPMessage();
-        nipMessage.setRequestid(requestId);
+        nipMessage.setRequestId(requestId);
         nipMessage.setNIP(nip);
 
         generateRaportSource(raportRepository.findById(requestId).orElseThrow(), Source.WL);
@@ -70,10 +70,10 @@ public class RaportService {
 
     public UUID sendNipToExchangerDirectly(String nip){
         NIPMessage nipMessage = new NIPMessage();
-        nipMessage.setRequestid(UUID.randomUUID());
+        nipMessage.setRequestId(UUID.randomUUID());
         nipMessage.setNIP(nip);
 
-        Raport raport = generateRaport(nipMessage.getRequestid(),null,nipMessage.getNIP(),GeneratedFrom.NIP);
+        Raport raport = generateRaport(nipMessage.getRequestId(),null,nipMessage.getNIP(),GeneratedFrom.NIP);
 
         generateRaportSource(raport,Source.CEIDG);
         generateRaportSource(raport,Source.WL);
@@ -220,7 +220,7 @@ public class RaportService {
 
         NIPMessage nipMessage = new NIPMessage();
         nipMessage.setNIP(raport.getNipNumber());
-        nipMessage.setRequestid(requestId);
+        nipMessage.setRequestId(requestId);
         rabbitTemplate.convertAndSend(RabbitMqConfig.SUDOP_EXCHANGER,"", nipMessage);
 
         return raport.getRequestId();

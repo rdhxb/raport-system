@@ -29,7 +29,7 @@ public class CeidgMessageRecoverer implements MessageRecoverer {
             NIPMessage nipMessage = (NIPMessage) converter.fromMessage(message);
 
             RepliesModel replies = new RepliesModel();
-            replies.setRequestId(nipMessage.getRequestid());
+            replies.setRequestId(nipMessage.getRequestId());
             replies.setSource(Source.CEIDG);
             replies.setStatus(Status.FAILED);
             replies.setErrorMessage(rootMessage(cause));

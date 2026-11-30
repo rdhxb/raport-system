@@ -37,10 +37,10 @@ public class SudopService {
         RepliesModel repliesModel = new RepliesModel();
         repliesModel.setSource(Source.SUDOP);
         repliesModel.setStatus(Status.PENDING);
-        repliesModel.setRequestId(nipMessage.getRequestid());
+        repliesModel.setRequestId(nipMessage.getRequestId());
 
         if (nipMessage.getNIP() == null){
-            repliesModel.setErrorMessage("No nip in messeg with id : " + nipMessage.getRequestid());
+            repliesModel.setErrorMessage("No nip in messeg with id : " + nipMessage.getRequestId());
             repliesModel.setStatus(Status.FAILED);
             repliesModel.setPayload(null);
             return repliesModel;
@@ -53,7 +53,7 @@ public class SudopService {
                     for (SudopApiResponse.Wynik wynik : wynikList){
                         // map API result to entity
                         var sudopModel = mapper.toSudopModel(wynik);
-                        sudopModel.setRequestId(nipMessage.getRequestid());
+                        sudopModel.setRequestId(nipMessage.getRequestId());
 
                         models.add(sudopModel);
                     }
@@ -72,7 +72,7 @@ public class SudopService {
 
 
             } catch (Exception e) {
-                repliesModel.setErrorMessage(e.getMessage() + " \n API ERROR for nipMessage id : " + nipMessage.getRequestid());
+                repliesModel.setErrorMessage(e.getMessage() + " \n API ERROR for nipMessage id : " + nipMessage.getRequestId());
                 repliesModel.setPayload(null);
                 repliesModel.setStatus(Status.FAILED);
                 return repliesModel;

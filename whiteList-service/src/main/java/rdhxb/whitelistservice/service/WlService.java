@@ -34,7 +34,7 @@ public class WlService {
     public RepliesModel receiveNipNumber(NIPMessage nipMessage){
 
         RepliesModel replies = new RepliesModel();
-        replies.setRequestId(nipMessage.getRequestid());
+        replies.setRequestId(nipMessage.getRequestId());
         replies.setSource(Source.WL);
 
         if (nipMessage.getNIP() == null){
@@ -56,7 +56,7 @@ public class WlService {
                     throw new TransientApiException("Can't get data from api WL : " + nipMessage.getNIP(), e);
                 }
 
-                WlModel model = wlMapper.toWlModel(dataResponse,nipMessage.getRequestid());
+                WlModel model = wlMapper.toWlModel(dataResponse,nipMessage.getRequestId());
                 WlModel dataInDb = wlRepo.getWlModelByNip(nipMessage.getNIP());
 
                 if (model != null && model.getNip() != null) {

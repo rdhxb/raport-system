@@ -9,6 +9,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class NIPMessage {
 
-    private UUID requestid;
+    private UUID requestId;
     private String NIP;
 }
