@@ -8,9 +8,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import rdhxb.common.base.Source;
-import rdhxb.common.base.Status;
 import rdhxb.common.finance.FinanceRabbit;
 import rdhxb.common.krs.KRSNumberModel;
+import rdhxb.common.nip.NIPMessage;
 import rdhxb.raportservice.config.RabbitMqConfig;
 import rdhxb.raportservice.entity.Raport;
 import rdhxb.raportservice.entity.RaportSource;
@@ -99,8 +99,49 @@ public class RaportServiceTest {
         assertEquals(saved.getRequestId(), krsMess.getId());
         verifyNoMoreInteractions(rabbitTemplate);
 
+    }
 
+    @Test
+    void sendNipToExchangerDirectly_shouldCreateRaportWithTwoPendingSourcesAndSendNipMessage(){
 
+        // given
+        String nipNum = "1231231231";
+        when(raportRepository.save(any(Raport.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // when
+        UUID result = raportService.sendNipToExchangerDirectly(nipNum);
+
+        // then
+        // Raport saved correctly
+        ArgumentCaptor<Raport> raportCaptor = ArgumentCaptor.forClass(Raport.class);
+        verify(raportRepository).save(raportCaptor.capture());
+        Raport saved = raportCaptor.getValue();
+
+        assertEquals(RaportStatus.IN_PROGRESS, saved.getStatus());
+        assertEquals(GeneratedFrom.NIP, saved.getGeneratedFrom());
+        assertEquals(nipNum, saved.getNipNumber());
+        assertNull(saved.getKrsNumber());
+        assertEquals(result, saved.getRequestId());
+
+        // RaportSources two created with status pending CEIDG, WL
+        ArgumentCaptor<RaportSource> sourceCaptor = ArgumentCaptor.forClass(RaportSource.class);
+        verify(raportSourceRepository, times(2)).save(sourceCaptor.capture());
+        List<RaportSource> sources = sourceCaptor.getAllValues();
+
+        assertEquals(Source.CEIDG, sources.getFirst().getSource());
+        assertEquals(Source.WL, sources.getLast().getSource());
+        assertEquals(SourceStatus.PENDING, sources.getFirst().getStatus());
+        assertEquals(SourceStatus.PENDING, sources.getLast().getStatus());
+
+        // one rabbit message to nipExchanger with nipMessage
+        ArgumentCaptor<NIPMessage> nipCaptor = ArgumentCaptor.forClass(NIPMessage.class);
+        verify(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.NIP_EXCHANGER), eq("nip.direct"), nipCaptor.capture());
+        NIPMessage nipMessage = nipCaptor.getValue();
+
+        assertEquals(nipNum, nipMessage.getNIP());
+        assertEquals(saved.getRequestId(), nipMessage.getRequestId());
+
+        verifyNoMoreInteractions(rabbitTemplate);
 
     }
 }
