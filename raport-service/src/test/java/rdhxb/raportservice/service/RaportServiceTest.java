@@ -27,6 +27,7 @@ import rdhxb.raportservice.repository.RaportSourceRepository;
 import tools.jackson.databind.ObjectMapper;
 
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -336,8 +337,67 @@ public class RaportServiceTest {
 
         // then
         verifyNoInteractions(raportSourceRepository, raportRepository, rabbitTemplate, mapper);
+    }
+
+    @Test
+    void markDoneIfComplete_shouldNotMarkDoneWhenAnySourceIsPending(){
+
+        // given
+        UUID requestId = UUID.randomUUID();
+        Raport raport = new Raport();
+        raport.setStatus(RaportStatus.IN_PROGRESS);
+        raport.setRequestId(requestId);
+        when(raportSourceRepository.existsByRaportRequestIdAndStatus(requestId, SourceStatus.PENDING)).thenReturn(true);
+
+        // when
+        raportService.markDoneIfComplete(raport.getRequestId());
+
+        // then
+        verifyNoInteractions(raportRepository);
 
     }
+
+    @Test
+    void markDoneIfComplete_shouldMarkDoneAndSetCompletedAtWhenNoSourceIsPending(){
+        // given
+        Raport raport = new Raport();
+        UUID requestId = UUID.randomUUID();
+        raport.setRequestId(requestId);
+        raport.setStatus(RaportStatus.IN_PROGRESS);
+        when(raportSourceRepository.existsByRaportRequestIdAndStatus(raport.getRequestId(),SourceStatus.PENDING)).thenReturn(false);
+        when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
+
+        // when
+        raportService.markDoneIfComplete(raport.getRequestId());
+
+        // then
+        assertNotNull(raport.getCompletedAt());
+        assertEquals(RaportStatus.DONE, raport.getStatus());
+
+    }
+
+    @Test
+    void markDoneIfComplete_shouldKeepCompletedAtWhenRaportAlreadyDone(){
+        // given
+        Instant completedAt = Instant.parse("2026-01-01T10:00:00Z");
+        Raport raport = new Raport();
+        UUID requestId = UUID.randomUUID();
+        raport.setCompletedAt(completedAt);
+        raport.setRequestId(requestId);
+        raport.setStatus(RaportStatus.DONE);
+        when(raportSourceRepository.existsByRaportRequestIdAndStatus(requestId, SourceStatus.PENDING)).thenReturn(false);
+        when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
+
+        // when
+        raportService.markDoneIfComplete(raport.getRequestId());
+
+        // then
+        assertEquals(completedAt, raport.getCompletedAt());
+        assertEquals(RaportStatus.DONE, raport.getStatus());
+
+
+    }
+
 
 
 }
