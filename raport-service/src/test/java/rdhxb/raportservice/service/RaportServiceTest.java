@@ -2,6 +2,8 @@ package rdhxb.raportservice.service;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -268,6 +270,73 @@ public class RaportServiceTest {
 
         // no NIP message sent
         verifyNoInteractions(rabbitTemplate);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "SUCCESS, SUCCESS",
+            "NOT_FOUND, SKIPPED",
+            "FAILED, FAILED"
+    })
+    void getReplies_shouldMapReplyStatusToSourceStatus(Status replieStatus, SourceStatus expectedStatus){
+
+        // given
+        UUID requestId = UUID.randomUUID();
+        Raport raport = new Raport();
+        RaportSource raportSource = new RaportSource();
+        raportSource.setStatus(SourceStatus.PENDING);
+        raportSource.setSource(Source.CRBR);
+        raportSource.setRaport(raport);
+
+        RepliesModel replies = new RepliesModel();
+        replies.setStatus(replieStatus);
+        replies.setRequestId(requestId);
+        replies.setSource(Source.CRBR);
+        replies.setErrorMessage("Error message !");
+
+        // stubs
+        when(raportSourceRepository.findByRaportRequestIdAndSource(requestId, Source.CRBR)).thenReturn(Optional.of(raportSource));
+        when(raportSourceRepository.existsByRaportRequestIdAndStatus(requestId, SourceStatus.PENDING)).thenReturn(true);
+
+        // when
+        raportService.getReplies(replies);
+
+        // then
+
+        assertEquals(expectedStatus, raportSource.getStatus());
+        assertNotNull(raportSource.getReceivedAt());
+        assertEquals(replies.getErrorMessage(), raportSource.getErrorMessage());
+        verify(raportSourceRepository).save(raportSource);
+
+    }
+
+    @Test
+    void getReplies_shouldDoNothingWhenRepliesIsNull(){
+        // given
+        RepliesModel replies = null;
+
+        // when
+        raportService.getReplies(replies);
+
+        // then
+        verifyNoInteractions(raportSourceRepository, raportRepository, rabbitTemplate, mapper);
+    }
+
+    @Test
+    void getReplies_shouldDoNothingWhenSourceIsNull(){
+
+        // given
+        RepliesModel replies = new RepliesModel();
+        replies.setRequestId(UUID.randomUUID());
+        replies.setStatus(Status.SUCCESS);
+        replies.setSource(null);
+
+        // when
+        raportService.getReplies(replies);
+
+        // then
+        verifyNoInteractions(raportSourceRepository, raportRepository, rabbitTemplate, mapper);
+
     }
 
 
