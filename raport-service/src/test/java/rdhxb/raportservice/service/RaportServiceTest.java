@@ -7,9 +7,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import rdhxb.common.base.RepliesModel;
 import rdhxb.common.base.Source;
+import rdhxb.common.base.Status;
 import rdhxb.common.finance.FinanceRabbit;
 import rdhxb.common.krs.KRSNumberModel;
+import rdhxb.common.krs.KrsData;
 import rdhxb.common.nip.NIPMessage;
 import rdhxb.raportservice.config.RabbitMqConfig;
 import rdhxb.raportservice.entity.Raport;
@@ -23,9 +26,11 @@ import tools.jackson.databind.ObjectMapper;
 
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -144,4 +149,126 @@ public class RaportServiceTest {
         verifyNoMoreInteractions(rabbitTemplate);
 
     }
+
+    @Test
+    void getReplies_krsSuccessWithNip_shouldSetNipAndSendNipMessageWhenNoWlSource(){
+
+        // given
+        UUID requestId = UUID.randomUUID();
+        String nipNum = "1231231231";
+
+        Raport raport = new Raport();
+        raport.setRequestId(requestId);
+        raport.setStatus(RaportStatus.IN_PROGRESS);
+
+        RaportSource krsSource = new RaportSource();
+        krsSource.setSource(Source.KRS);
+        krsSource.setStatus(SourceStatus.PENDING);
+        krsSource.setRaport(raport);
+
+        RepliesModel replies = new RepliesModel();
+        replies.setRequestId(requestId);
+        replies.setSource(Source.KRS);
+        replies.setStatus(Status.SUCCESS);
+        replies.setPayload(new Object());
+
+
+        KrsData krsData = mock(KrsData.class);
+        when(krsData.nip()).thenReturn(nipNum);
+
+        when(raportSourceRepository.findByRaportRequestIdAndSource(requestId, Source.KRS)).thenReturn(Optional.of(krsSource));
+        when(mapper.convertValue(any(), eq(KrsData.class))).thenReturn(krsData);
+        when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
+        when(raportSourceRepository.findByRaportRequestIdAndSource(requestId, Source.WL)).thenReturn(Optional.empty());
+        when(raportSourceRepository.existsByRaportRequestIdAndStatus(requestId, SourceStatus.PENDING)).thenReturn(true);
+
+        // when
+        raportService.getReplies(replies);
+
+        // then
+        // KRS source marked as SUCCESS
+        assertEquals(SourceStatus.SUCCESS, krsSource.getStatus());
+        assertNotNull(krsSource.getReceivedAt());
+
+        // raport got NIP from KRS and is still in progress
+        assertEquals(nipNum, raport.getNipNumber());
+        assertEquals(RaportStatus.IN_PROGRESS, raport.getStatus());
+
+        // 2 saves: updated KRS source and new WL source
+        ArgumentCaptor<RaportSource> sourceCaptor = ArgumentCaptor.forClass(RaportSource.class);
+        verify(raportSourceRepository, times(2)).save(sourceCaptor.capture());
+        RaportSource wlSource = sourceCaptor.getAllValues().get(1);
+
+        assertEquals(Source.WL, wlSource.getSource());
+        assertEquals(SourceStatus.PENDING, wlSource.getStatus());
+        assertEquals(raport, wlSource.getRaport());
+
+        // 1 rabbit message to nip exchange with nip.krs routing key
+        ArgumentCaptor<NIPMessage> nipCaptor = ArgumentCaptor.forClass(NIPMessage.class);
+        verify(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.NIP_EXCHANGER), eq("nip.krs"), nipCaptor.capture());
+        NIPMessage nipMessage = nipCaptor.getValue();
+
+        assertEquals(nipNum, nipMessage.getNIP());
+        assertEquals(requestId, nipMessage.getRequestId());
+
+        verifyNoMoreInteractions(rabbitTemplate);
+    }
+
+    @Test
+    void getReplies_krsSuccessWithNip_shouldNotSendNipMessageWhenWlSourceExists(){
+
+        // given
+        UUID requestId = UUID.randomUUID();
+        String nipNum = "1231231231";
+
+        Raport raport = new Raport();
+        raport.setRequestId(requestId);
+        raport.setStatus(RaportStatus.IN_PROGRESS);
+
+        RaportSource krsSource = new RaportSource();
+        krsSource.setSource(Source.KRS);
+        krsSource.setStatus(SourceStatus.PENDING);
+        krsSource.setRaport(raport);
+
+        // WL source already exists
+        RaportSource wlSource = new RaportSource();
+        wlSource.setSource(Source.WL);
+        wlSource.setStatus(SourceStatus.PENDING);
+        wlSource.setRaport(raport);
+
+        RepliesModel replies = new RepliesModel();
+        replies.setRequestId(requestId);
+        replies.setSource(Source.KRS);
+        replies.setStatus(Status.SUCCESS);
+        replies.setPayload(new Object());
+
+        KrsData krsData = mock(KrsData.class);
+        when(krsData.nip()).thenReturn(nipNum);
+
+        when(raportSourceRepository.findByRaportRequestIdAndSource(requestId, Source.KRS)).thenReturn(Optional.of(krsSource));
+        when(mapper.convertValue(any(), eq(KrsData.class))).thenReturn(krsData);
+        when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
+        when(raportSourceRepository.findByRaportRequestIdAndSource(requestId, Source.WL)).thenReturn(Optional.of(wlSource));
+        when(raportSourceRepository.existsByRaportRequestIdAndStatus(requestId, SourceStatus.PENDING)).thenReturn(true);
+
+        // when
+        raportService.getReplies(replies);
+
+        // then
+        // KRS source marked as SUCCESS
+        assertEquals(SourceStatus.SUCCESS, krsSource.getStatus());
+        assertNotNull(krsSource.getReceivedAt());
+
+        // raport still gets NIP even if WL already exists
+        assertEquals(nipNum, raport.getNipNumber());
+        assertEquals(RaportStatus.IN_PROGRESS, raport.getStatus());
+
+        // only 1 save (KRS source), no new WL source created
+        verify(raportSourceRepository, times(1)).save(any(RaportSource.class));
+
+        // no NIP message sent
+        verifyNoInteractions(rabbitTemplate);
+    }
+
+
 }
