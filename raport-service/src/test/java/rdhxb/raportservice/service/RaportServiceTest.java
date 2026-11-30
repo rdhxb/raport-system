@@ -10,6 +10,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import rdhxb.common.base.RepliesModel;
 import rdhxb.common.base.Source;
 import rdhxb.common.base.Status;
@@ -33,9 +35,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -424,5 +424,109 @@ public class RaportServiceTest {
 
         verify(raportSourceRepository, never()).existsByRaportRequestIdAndStatus(any(), any());
         verifyNoInteractions(raportRepository);
+    }
+
+    @Test
+    void requestSudop_shouldThrowNotFoundWhenRaportDoesNotExist(){
+        // given
+        UUID requestId = UUID.randomUUID();
+        when(raportRepository.findById(requestId)).thenReturn(Optional.empty());
+
+        // when / then
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class, () -> raportService.requestSudop(requestId)
+        );
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verifyNoInteractions(raportSourceRepository, rabbitTemplate);
+    }
+
+    @Test
+    void requestSudop_shouldThrowConflictWhenRaportHasNoNip(){
+        Raport raport = new Raport();
+        UUID requestId = UUID.randomUUID();
+        raport.setRequestId(requestId);
+        when(raportRepository.findById(raport.getRequestId())).thenReturn(Optional.of(raport));
+
+        // when / then
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class, () -> raportService.requestSudop(requestId)
+        );
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verifyNoInteractions(raportSourceRepository, rabbitTemplate);
+    }
+
+    @Test
+    void requestSudop_shouldCreatePendingSourceAndSendMessageWhenNoSudopSource(){
+        // given
+        Raport raport = new Raport();
+        String nipNum = "1231231231";
+        UUID requestId = UUID.randomUUID();
+        raport.setRequestId(requestId);
+        raport.setNipNumber(nipNum);
+
+        when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
+        when(raportSourceRepository.findByRaportRequestIdAndSource(raport.getRequestId(), Source.SUDOP)).thenReturn(Optional.empty());
+
+        // when
+        UUID result = raportService.requestSudop(requestId);
+
+        // then
+        assertEquals(requestId, result);
+        ArgumentCaptor<RaportSource> sourceCaptor = ArgumentCaptor.forClass(RaportSource.class);
+        verify(raportSourceRepository).save(sourceCaptor.capture());
+        assertEquals(Source.SUDOP , sourceCaptor.getValue().getSource());
+        assertEquals(SourceStatus.PENDING, sourceCaptor.getValue().getStatus());
+
+        ArgumentCaptor<NIPMessage> messCaptor = ArgumentCaptor.forClass(NIPMessage.class);
+        verify(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.SUDOP_EXCHANGER), eq(""), messCaptor.capture());
+        assertEquals(requestId, messCaptor.getValue().getRequestId());
+        assertEquals(nipNum, messCaptor.getValue().getNIP());
+
+        verifyNoMoreInteractions(rabbitTemplate);
+
+
+    }
+
+    @Test
+    void requestSudop_shouldResetFailedSourceAndResendMessage(){
+        // given
+        UUID requestId = UUID.randomUUID();
+        String nipNum = "1231231231";
+
+        Raport raport = new Raport();
+        raport.setRequestId(requestId);
+        raport.setNipNumber(nipNum);
+
+        // old data from the failed attempt, must be cleared on retry
+        RaportSource failedSource = new RaportSource();
+        failedSource.setSource(Source.SUDOP);
+        failedSource.setStatus(SourceStatus.FAILED);
+        failedSource.setRaport(raport);
+        failedSource.setErrorMessage("Timeout");
+        failedSource.setPayload("{}");
+        failedSource.setReceivedAt(Instant.parse("2026-01-01T10:00:00Z"));
+
+        when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
+        when(raportSourceRepository.findByRaportRequestIdAndSource(requestId, Source.SUDOP)).thenReturn(Optional.of(failedSource));
+
+        // when
+        UUID result = raportService.requestSudop(requestId);
+
+        // then
+        assertEquals(requestId, result);
+
+        assertEquals(SourceStatus.PENDING, failedSource.getStatus());
+        assertNull(failedSource.getErrorMessage());
+        assertNull(failedSource.getPayload());
+        assertNull(failedSource.getReceivedAt());
+
+        verify(raportSourceRepository).save(failedSource);
+
+        ArgumentCaptor<NIPMessage> messCaptor = ArgumentCaptor.forClass(NIPMessage.class);
+        verify(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.SUDOP_EXCHANGER), eq(""), messCaptor.capture());
+        assertEquals(requestId, messCaptor.getValue().getRequestId());
+        assertEquals(nipNum, messCaptor.getValue().getNIP());
+
+        verifyNoMoreInteractions(rabbitTemplate);
     }
 }
