@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -325,7 +326,6 @@ public class RaportServiceTest {
 
     @Test
     void getReplies_shouldDoNothingWhenSourceIsNull(){
-
         // given
         RepliesModel replies = new RepliesModel();
         replies.setRequestId(UUID.randomUUID());
@@ -341,7 +341,6 @@ public class RaportServiceTest {
 
     @Test
     void markDoneIfComplete_shouldNotMarkDoneWhenAnySourceIsPending(){
-
         // given
         UUID requestId = UUID.randomUUID();
         Raport raport = new Raport();
@@ -354,7 +353,6 @@ public class RaportServiceTest {
 
         // then
         verifyNoInteractions(raportRepository);
-
     }
 
     @Test
@@ -373,7 +371,6 @@ public class RaportServiceTest {
         // then
         assertNotNull(raport.getCompletedAt());
         assertEquals(RaportStatus.DONE, raport.getStatus());
-
     }
 
     @Test
@@ -394,10 +391,38 @@ public class RaportServiceTest {
         // then
         assertEquals(completedAt, raport.getCompletedAt());
         assertEquals(RaportStatus.DONE, raport.getStatus());
-
-
     }
 
 
+    @ParameterizedTest
+    @EnumSource(value = Status.class, names = {"SUCCESS", "NOT_FOUND", "FAILED"})
+    void getReplies_sudopReply_shouldNotMarkRaportDone(Status replyStatus){
+        // given
+        UUID requestId = UUID.randomUUID();
+        Raport raport = new Raport();
+        raport.setRequestId(requestId);
 
+        RaportSource raportSource = new RaportSource();
+        raportSource.setSource(Source.SUDOP);
+        raportSource.setStatus(SourceStatus.PENDING);
+        raportSource.setRaport(raport);
+
+        RepliesModel replies = new RepliesModel();
+        replies.setRequestId(raport.getRequestId());
+        replies.setSource(Source.SUDOP);
+        replies.setStatus(replyStatus);
+
+        when(raportSourceRepository.findByRaportRequestIdAndSource(raport.getRequestId(), Source.SUDOP)).thenReturn(Optional.of(raportSource));
+
+
+        // when
+        raportService.getReplies(replies);
+
+        // then
+        assertNotNull(raportSource.getReceivedAt());
+        verify(raportSourceRepository).save(raportSource);
+
+        verify(raportSourceRepository, never()).existsByRaportRequestIdAndStatus(any(), any());
+        verifyNoInteractions(raportRepository);
+    }
 }
