@@ -21,4 +21,6 @@ public interface RaportSourceRepository extends JpaRepository<RaportSource, UUID
 
 
     List<RaportSource> findAllByCreatedAtBeforeAndStatus(Instant createdAtBefore, SourceStatus status);
+
+    boolean existsByRaportRequestIdAndStatusAndSourceIsNot(UUID requestId, SourceStatus sourceStatus, Source source);
 }

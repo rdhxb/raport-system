@@ -185,7 +185,7 @@ public class RaportServiceTest {
         when(mapper.convertValue(any(), eq(KrsData.class))).thenReturn(krsData);
         when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
         when(raportSourceRepository.findByRaportRequestIdAndSource(requestId, Source.WL)).thenReturn(Optional.empty());
-        when(raportSourceRepository.existsByRaportRequestIdAndStatus(requestId, SourceStatus.PENDING)).thenReturn(true);
+        when(raportSourceRepository.existsByRaportRequestIdAndStatusAndSourceIsNot(requestId, SourceStatus.PENDING, Source.SUDOP)).thenReturn(true);
 
         // when
         raportService.getReplies(replies);
@@ -254,7 +254,7 @@ public class RaportServiceTest {
         when(mapper.convertValue(any(), eq(KrsData.class))).thenReturn(krsData);
         when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
         when(raportSourceRepository.findByRaportRequestIdAndSource(requestId, Source.WL)).thenReturn(Optional.of(wlSource));
-        when(raportSourceRepository.existsByRaportRequestIdAndStatus(requestId, SourceStatus.PENDING)).thenReturn(true);
+        when(raportSourceRepository.existsByRaportRequestIdAndStatusAndSourceIsNot(requestId, SourceStatus.PENDING, Source.SUDOP)).thenReturn(true);
 
         // when
         raportService.getReplies(replies);
@@ -299,7 +299,7 @@ public class RaportServiceTest {
 
         // stubs
         when(raportSourceRepository.findByRaportRequestIdAndSource(requestId, Source.CRBR)).thenReturn(Optional.of(raportSource));
-        when(raportSourceRepository.existsByRaportRequestIdAndStatus(requestId, SourceStatus.PENDING)).thenReturn(true);
+        when(raportSourceRepository.existsByRaportRequestIdAndStatusAndSourceIsNot(requestId, SourceStatus.PENDING, Source.SUDOP)).thenReturn(true);
 
         // when
         raportService.getReplies(replies);
@@ -347,7 +347,7 @@ public class RaportServiceTest {
         Raport raport = new Raport();
         raport.setStatus(RaportStatus.IN_PROGRESS);
         raport.setRequestId(requestId);
-        when(raportSourceRepository.existsByRaportRequestIdAndStatus(requestId, SourceStatus.PENDING)).thenReturn(true);
+        when(raportSourceRepository.existsByRaportRequestIdAndStatusAndSourceIsNot(requestId, SourceStatus.PENDING, Source.SUDOP)).thenReturn(true);
 
         // when
         raportService.markDoneIfComplete(raport.getRequestId());
@@ -363,7 +363,7 @@ public class RaportServiceTest {
         UUID requestId = UUID.randomUUID();
         raport.setRequestId(requestId);
         raport.setStatus(RaportStatus.IN_PROGRESS);
-        when(raportSourceRepository.existsByRaportRequestIdAndStatus(raport.getRequestId(),SourceStatus.PENDING)).thenReturn(false);
+        when(raportSourceRepository.existsByRaportRequestIdAndStatusAndSourceIsNot(raport.getRequestId(), SourceStatus.PENDING, Source.SUDOP)).thenReturn(false);
         when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
 
         // when
@@ -383,7 +383,7 @@ public class RaportServiceTest {
         raport.setCompletedAt(completedAt);
         raport.setRequestId(requestId);
         raport.setStatus(RaportStatus.DONE);
-        when(raportSourceRepository.existsByRaportRequestIdAndStatus(requestId, SourceStatus.PENDING)).thenReturn(false);
+        when(raportSourceRepository.existsByRaportRequestIdAndStatusAndSourceIsNot(requestId, SourceStatus.PENDING, Source.SUDOP)).thenReturn(false);
         when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
 
         // when
@@ -397,7 +397,7 @@ public class RaportServiceTest {
 
     @ParameterizedTest
     @EnumSource(value = Status.class, names = {"SUCCESS", "NOT_FOUND", "FAILED"})
-    void getReplies_sudopReply_shouldNotMarkRaportDone(Status replyStatus){
+    void getReplies_sudopReply_shouldNotMarkRaportDoneWhenOtherSourcesPending(Status replyStatus){
         // given
         UUID requestId = UUID.randomUUID();
         Raport raport = new Raport();
@@ -414,6 +414,8 @@ public class RaportServiceTest {
         replies.setStatus(replyStatus);
 
         when(raportSourceRepository.findByRaportRequestIdAndSource(raport.getRequestId(), Source.SUDOP)).thenReturn(Optional.of(raportSource));
+        // other (main) sources are still pending
+        when(raportSourceRepository.existsByRaportRequestIdAndStatusAndSourceIsNot(requestId, SourceStatus.PENDING, Source.SUDOP)).thenReturn(true);
 
 
         // when
@@ -423,7 +425,8 @@ public class RaportServiceTest {
         assertNotNull(raportSource.getReceivedAt());
         verify(raportSourceRepository).save(raportSource);
 
-        verify(raportSourceRepository, never()).existsByRaportRequestIdAndStatus(any(), any());
+        // SUDOP reply checks pending sources too, but SUDOP itself is excluded from the check
+        verify(raportSourceRepository).existsByRaportRequestIdAndStatusAndSourceIsNot(requestId, SourceStatus.PENDING, Source.SUDOP);
         verifyNoInteractions(raportRepository);
     }
 

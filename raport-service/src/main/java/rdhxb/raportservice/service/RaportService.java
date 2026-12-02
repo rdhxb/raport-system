@@ -107,8 +107,8 @@ public class RaportService {
     }
 
     public void markDoneIfComplete(UUID requestId){
-        boolean isAnyPending = raportSourceRepository.existsByRaportRequestIdAndStatus(requestId, SourceStatus.PENDING);
-        if (isAnyPending){
+        boolean isAnyPendingExceptSudop = raportSourceRepository.existsByRaportRequestIdAndStatusAndSourceIsNot(requestId, SourceStatus.PENDING, Source.SUDOP);
+        if (isAnyPendingExceptSudop){
             return;
         }
         raportRepository.findById(requestId).ifPresent(raport -> {
@@ -139,9 +139,8 @@ public class RaportService {
                     raport.setNipNumber(nip);
                 }
             }
-            if (replies.getSource() != Source.SUDOP) {
-                markDoneIfComplete(replies.getRequestId());
-            }
+            markDoneIfComplete(replies.getRequestId());
+
         } catch (Exception e) {
             log.error("Could not handle SUCCESS reply, requestId: {} source: {}", replies.getRequestId(), replies.getSource(), e);
         }
@@ -151,9 +150,8 @@ public class RaportService {
             try {
                 handleStatus(replies, SourceStatus.FAILED);
 
-                if (replies.getSource() != Source.SUDOP) {
-                    markDoneIfComplete(replies.getRequestId());
-                }
+                markDoneIfComplete(replies.getRequestId());
+
             }catch (Exception e){
                 log.error("Could not handle FAILED reply, requestId: {} source: {}", replies.getRequestId(), replies.getSource(), e);
             }
@@ -165,9 +163,7 @@ public class RaportService {
         try {
             handleStatus(replies, SourceStatus.SKIPPED);
 
-            if (replies.getSource() != Source.SUDOP) {
-                markDoneIfComplete(replies.getRequestId());
-            }
+            markDoneIfComplete(replies.getRequestId());
         }catch (Exception e){
             log.error("Could not handle NOT_FOUND reply, requestId: {} source: {}", replies.getRequestId(), replies.getSource(), e);
         }
