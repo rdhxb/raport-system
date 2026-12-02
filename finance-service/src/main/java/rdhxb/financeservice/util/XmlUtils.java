@@ -66,10 +66,37 @@ public final class XmlUtils {
         }
         // korekta za rok poprzedni zapisana jako KwotaB1 jesli jest trzeba wpisac jako poprzedni do Kwota
         BigDecimal poprzedni = (getChild(pozycja, "KwotaB1") != null) ? toBigDecimal(getChild(pozycja, "KwotaB1")) : toBigDecimal(getChild(pozycja, "KwotaB"));
+        BigDecimal biezacy =  toBigDecimal(getChild(pozycja, "KwotaA"));
+
         return new Kwota(
-                toBigDecimal(getChild(pozycja, "KwotaA")),
+                biezacy,
                 poprzedni
         );
+    }
+    public static Kwota getKwota(Element pozycja, boolean wTys){
+        if (pozycja == null) {
+            return null;
+        }
+        Kwota kwota = getKwota(pozycja);
+        if (kwota != null && wTys){
+            BigDecimal poprzedni = kwota.poprzedni();
+            BigDecimal biezacy = kwota.biezacy();
+
+            return new Kwota(
+                    timesThousand(biezacy),
+                    timesThousand(poprzedni)
+            );
+        }else{
+            return kwota;
+        }
+
+    }
+
+    private static BigDecimal timesThousand(BigDecimal kwota){
+        if (kwota == null){
+            return null;
+        }
+        return kwota.multiply(BigDecimal.valueOf(1000));
     }
 
     public static BigDecimal toBigDecimal(Element element) {

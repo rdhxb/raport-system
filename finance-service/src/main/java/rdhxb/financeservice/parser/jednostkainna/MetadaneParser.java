@@ -2,15 +2,12 @@ package rdhxb.financeservice.parser.jednostkainna;
 
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import rdhxb.financeservice.dto.SprawozdanieDto.Metadane;
 
-import static rdhxb.financeservice.util.XmlUtils.exists;
-import static rdhxb.financeservice.util.XmlUtils.getAttribute;
-import static rdhxb.financeservice.util.XmlUtils.getText;
-import static rdhxb.financeservice.util.XmlUtils.isTrue;
-import static rdhxb.financeservice.util.XmlUtils.toDate;
+import static rdhxb.financeservice.util.XmlUtils.*;
 
 @Component
 public class MetadaneParser {
@@ -31,14 +28,17 @@ public class MetadaneParser {
         );
     }
 
-    // Local name of the first element inside TrescDokumentu, e.g. "JednostkaInna"
+    // Local name of the first element inside TrescDokumentu, e.g. "JednostkaInna" if not inside get it as well
     private String getTypSprawozdania(Document doc) {
-        NodeList tresc = doc.getElementsByTagNameNS("*", "TrescDokumentu");
-        if (tresc.getLength() == 0) {
+        Element root = doc.getDocumentElement();
+        if (!"Dokument".equals(root.getLocalName())) {
+            return root.getLocalName();
+        }
+        Element tresc = getChild(root, "TrescDokumentu");
+        if (tresc == null) {
             return null;
         }
-        // first child is usually a whitespace text node, so look for the first element
-        for (Node child = tresc.item(0).getFirstChild(); child != null; child = child.getNextSibling()) {
+        for (Node child = tresc.getFirstChild(); child != null; child = child.getNextSibling()) {
             if (child.getNodeType() == Node.ELEMENT_NODE) {
                 return child.getLocalName();
             }

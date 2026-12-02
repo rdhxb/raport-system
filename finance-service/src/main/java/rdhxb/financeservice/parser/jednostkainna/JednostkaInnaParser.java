@@ -19,7 +19,7 @@ public class JednostkaInnaParser {
     private final BilansParser bilansParser;
     private final RachunekZyskowIStratParser rachunekZyskowIStratParser;
 
-    public Sprawozdanie parse(Document doc) {
+    public Sprawozdanie parse(Document doc, boolean wTys) {
         Metadane metadata = metadaneParser.parse(doc);
         Bilans bilans;
         Element bilansInna = findElement(doc.getDocumentElement(), "Bilans");
@@ -27,14 +27,16 @@ public class JednostkaInnaParser {
 
         Element rzisEle = findElement(doc.getDocumentElement(), "RZiSPor");
 
+
+
         if (bilansInna != null){
-            bilans = bilansParser.parse(bilansInna);
+            bilans = bilansParser.parse(bilansInna, wTys);
         }else {
-            bilans = bilansParser.parse(bilansInnaInna);
+            bilans = bilansParser.parse(bilansInnaInna, wTys);
         }
 
 
-        RachunekZyskowIStrat rzis = rachunekZyskowIStratParser.parse(rzisEle, metadata.wariantRzis());
+        RachunekZyskowIStrat rzis = rachunekZyskowIStratParser.parse(rzisEle, metadata.wariantRzis(), wTys);
 
         return new Sprawozdanie(metadata, bilans, rzis);
     }

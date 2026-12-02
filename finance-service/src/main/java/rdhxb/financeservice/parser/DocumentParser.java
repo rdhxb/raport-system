@@ -22,7 +22,7 @@ import java.io.InputStream;
 import static rdhxb.financeservice.util.XmlUtils.getChild;
 
 
-// Loads the XML and hands it to the parser for its statement type
+// Loads the XML and hands it to the parser for its statement type for now only 3 types supported
 @Component
 @Slf4j
 @RequiredArgsConstructor
@@ -47,8 +47,9 @@ public class DocumentParser {
         }
 
         return switch (typSprawozdania) {
-            case "JednostkaInna" -> jednostkaInnaParser.parse(doc);
+            case "JednostkaInna" -> jednostkaInnaParser.parse(doc, false);
             case "JednostkaMala" -> jednostkaMalaParser.parse(doc);
+            case "JednostkaInnaWTys" -> jednostkaInnaParser.parse(doc, true);
             default -> throw new IllegalArgumentException("Unsupported statement type: " + typSprawozdania);
         };
     }
