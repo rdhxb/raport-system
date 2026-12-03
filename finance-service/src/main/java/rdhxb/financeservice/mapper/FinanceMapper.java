@@ -18,7 +18,7 @@ import java.util.function.Function;
 
 @Component
 @Slf4j
-public class Mapper {
+public class FinanceMapper {
 
     public FinanceData sprawozdanieModelToData(SprawozdanieModel sprawozdanieModel) {
 
@@ -164,7 +164,7 @@ public class Mapper {
         }
 
         // drop rows that are zero in every year
-        financeRows.values().removeIf(row -> row.wartosci().values().stream().allMatch(Mapper::isZero));
+        financeRows.values().removeIf(row -> row.wartosci().values().stream().allMatch(FinanceMapper::isZero));
 
         Set<Integer> years = new TreeSet<>(Comparator.reverseOrder());
         financeRows.values().forEach(row -> years.addAll(row.wartosci().keySet()));

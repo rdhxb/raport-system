@@ -17,7 +17,7 @@ import rdhxb.common.krs.KRSNumberModel;
 import rdhxb.financeservice.config.RabbitMqConfig;
 import rdhxb.financeservice.dto.SprawozdanieDto.Sprawozdanie;
 import rdhxb.financeservice.entity.SprawozdanieModel;
-import rdhxb.financeservice.mapper.Mapper;
+import rdhxb.financeservice.mapper.FinanceMapper;
 import rdhxb.financeservice.parser.DocumentParser;
 import rdhxb.financeservice.repository.SprawozdanieRepository;
 
@@ -36,7 +36,7 @@ public class FinanceService {
 
     private final DocumentParser parser;
     private final SprawozdanieRepository repository;
-    private final Mapper mapper;
+    private final FinanceMapper financeMapper;
 
 
     @RabbitListener(queues = RabbitMqConfig.QUEUE)
@@ -64,7 +64,7 @@ public class FinanceService {
             try {
                 List<FinanceData> financeDataList = new ArrayList<>();
                 for (SprawozdanieModel spr : sprModel){
-                    financeDataList.add(mapper.sprawozdanieModelToData(spr));
+                    financeDataList.add(financeMapper.sprawozdanieModelToData(spr));
                 }
 
                 try {
@@ -114,7 +114,7 @@ public class FinanceService {
     }
 
     private FinanceTable buildFinanceTable(List<FinanceData> financeDataList){
-        FinanceTable ft = mapper.toFinanceTable(financeDataList);
+        FinanceTable ft = financeMapper.toFinanceTable(financeDataList);
         log.info("FT : {}", ft);
         return ft;
     }
