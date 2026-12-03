@@ -7,18 +7,24 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import rdhxb.common.base.RepliesModel;
 import rdhxb.common.base.Status;
+import rdhxb.common.exception.PermanentApiException;
+import rdhxb.common.exception.TransientApiException;
 import rdhxb.common.krs.KRSNumberModel;
 import rdhxb.krsservice.client.KrsClient;
+import rdhxb.krsservice.dto.KrsApiResponse;
 import rdhxb.krsservice.krsMapper.KrsMapper;
 import rdhxb.krsservice.entity.KrsModel;
 import rdhxb.krsservice.repository.KrsRepository;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -117,7 +123,47 @@ public class KrsServiceTest {
 
     }
 
+    @Test
+    void shouldReturnFailedWhenClientThrowsPermanentException() throws PermanentApiException, IOException, InterruptedException {
+        // given
+        String krs = "1231231231";
+        when(krsClient.getData(krs)).thenThrow(
+                new PermanentApiException("KRS 1231231231 not found")
+        );
+        UUID requestId = UUID.randomUUID();
+        KRSNumberModel krsNumberModel = new KRSNumberModel(requestId, krs);
 
+        // when
+        RepliesModel result = krsService.receiveKrsNumber(krsNumberModel);
+
+        // then
+        assertEquals(Status.FAILED, result.getStatus());
+        assertEquals("KRS 1231231231 not found", result.getErrorMessage());
+        assertNull(result.getPayload());
+        assertEquals(requestId, result.getRequestId());
+        verify(krsRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowTransientWhenClientThrowsIOException() throws PermanentApiException, IOException, InterruptedException {
+        // given
+        String krs = "1231231231";
+        when(krsClient.getData(krs)).thenThrow(
+                new IOException("timeout")
+        );
+        UUID requestId = UUID.randomUUID();
+        KRSNumberModel krsNumberModel = new KRSNumberModel(requestId, krs);
+
+        // when
+        TransientApiException tx = assertThrows(
+                TransientApiException.class,
+                () -> krsService.receiveKrsNumber(krsNumberModel)
+        );
+
+        // then
+        assertTrue(tx.getMessage().contains("timeout"));
+        verify(krsRepository, never()).save(any());
+    }
 
 
 }
