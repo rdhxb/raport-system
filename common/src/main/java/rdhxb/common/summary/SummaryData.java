@@ -7,6 +7,7 @@ import rdhxb.common.krs.KrsData;
 import rdhxb.common.nip.WlData;
 import rdhxb.common.sudop.SudopData;
 
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -17,6 +18,6 @@ public class SummaryData {
     private WlData wl;
     private CeidgData ceidg;
     private CrbrData crbr;
-    private SudopData sudop;
+    private List<SudopData> sudop;
 
 }

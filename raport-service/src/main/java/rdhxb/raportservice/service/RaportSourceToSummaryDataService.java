@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import rdhxb.common.base.Source;
 
+import rdhxb.common.base.Status;
 import rdhxb.common.crbr.CrbrData;
 import rdhxb.common.krs.KrsData;
 import rdhxb.common.nip.WlData;
@@ -14,6 +15,7 @@ import rdhxb.common.sudop.SudopData;
 import rdhxb.common.summary.SummaryData;
 import rdhxb.raportservice.dto.RaportDto;
 import rdhxb.raportservice.dto.RaportSourceDto;
+import rdhxb.raportservice.model.SourceStatus;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
@@ -31,6 +33,9 @@ public class RaportSourceToSummaryDataService {
 
         for (RaportSourceDto raportSource : raportSources){
             Source source = raportSource.source();
+            if (raportSource.status() != SourceStatus.SUCCESS){
+                continue;
+            }
             switch (source){
                 case KRS -> {
                     KrsData krsData = mapper.readValue(raportSource.payload(), KrsData.class);
@@ -49,7 +54,7 @@ public class RaportSourceToSummaryDataService {
                     summaryData.setCrbr(crbrData);
                 }
                 case SUDOP -> {
-                    SudopData sudopData = mapper.readValue(raportSource.payload(), SudopData.class);
+                    List<SudopData> sudopData = List.of(mapper.readValue(raportSource.payload(), SudopData[].class));
                     summaryData.setSudop(sudopData);
                 }
                 case null, default -> {

@@ -73,7 +73,7 @@ public class SummaryService {
         WlData wl = data.getWl();
         CeidgData ceidg = data.getCeidg();
         CrbrData crbr = data.getCrbr();
-        SudopData sudop = data.getSudop();
+        List<SudopData> sudop = data.getSudop();
 
         StringBuilder sb = new StringBuilder();
 
@@ -250,18 +250,25 @@ public class SummaryService {
         }
     }
 
-    private void appendSudop(StringBuilder sb, SudopData sudop) {
+    private void appendSudop(StringBuilder sb, List<SudopData> sudopList) {
         header(sb, "SUDOP - otrzymana pomoc publiczna");
-        if (sudop == null) {
+        if (sudopList == null) {
             sb.append("Brak wpisów.\n");
             return;
         }
-        sb.append("- ").append(sudop.dzienUdzieleniaPomocy());
-        if (!isBlank(sudop.nazwaUdzielajacegoPomocy())) sb.append("; udzielający: ").append(sudop.nazwaUdzielajacegoPomocy());
-        if (!isBlank(sudop.przeznaczeniePomocyNazwa())) sb.append("; przeznaczenie: ").append(sudop.przeznaczeniePomocyNazwa());
-        if (!isBlank(sudop.formaPomocyNazwa())) sb.append("; forma: ").append(sudop.formaPomocyNazwa());
-        if (sudop.wartoscBruttoPln() != null) sb.append("; wartość brutto: ").append(plain(sudop.wartoscBruttoPln())).append(" PLN");
-        sb.append('\n');
+        for (var sudop : sudopList) {
+
+
+            sb.append("- ").append(sudop.dzienUdzieleniaPomocy());
+            if (!isBlank(sudop.nazwaUdzielajacegoPomocy()))
+                sb.append("; udzielający: ").append(sudop.nazwaUdzielajacegoPomocy());
+            if (!isBlank(sudop.przeznaczeniePomocyNazwa()))
+                sb.append("; przeznaczenie: ").append(sudop.przeznaczeniePomocyNazwa());
+            if (!isBlank(sudop.formaPomocyNazwa())) sb.append("; forma: ").append(sudop.formaPomocyNazwa());
+            if (sudop.wartoscBruttoPln() != null)
+                sb.append("; wartość brutto: ").append(plain(sudop.wartoscBruttoPln())).append(" PLN");
+            sb.append('\n');
+        }
     }
 
     // --- helpers ---
