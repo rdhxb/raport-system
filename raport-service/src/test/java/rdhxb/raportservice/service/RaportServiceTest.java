@@ -21,6 +21,8 @@ import rdhxb.common.krs.KrsData;
 import rdhxb.common.nip.NIPMessage;
 import rdhxb.common.summary.SummaryData;
 import rdhxb.raportservice.config.RabbitMqConfig;
+import rdhxb.raportservice.dto.RaportDto;
+import rdhxb.raportservice.dto.RaportSourceDto;
 import rdhxb.raportservice.entity.Raport;
 import rdhxb.raportservice.entity.RaportSource;
 import rdhxb.raportservice.model.GeneratedFrom;
@@ -576,5 +578,61 @@ public class RaportServiceTest {
         // exactly the summary data built by summary service is sent
         verify(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.SUMMARY_EXCHANGE), eq("summKey"), same(summaryData));
         verifyNoMoreInteractions(rabbitTemplate);
+    }
+
+    @Test
+    void getRaport_shouldThrowNotFoundWhenRaportDoesNotExist(){
+        // given
+        UUID id = UUID.randomUUID();
+        when(raportRepository.findById(id)).thenReturn(Optional.empty());
+
+        // when
+
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> raportService.getRaport(id),
+                "should throw when raport missing"
+        );
+
+        // then
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        verify(raportSourceRepository, never()).findAllByRaport(any());
+    }
+
+    @Test
+    void getRaport_shouldMapRaportAndSourcesToDto(){
+        // given
+        UUID requestId = UUID.randomUUID();
+        String krsNum = "1231231231";
+        String nipNum = "1122334455";
+        Raport raport = new Raport();
+        raport.setRequestId(requestId);
+        raport.setKrsNumber(krsNum);
+        raport.setNipNumber(nipNum);
+        raport.setStatus(RaportStatus.DONE);
+        raport.setGeneratedFrom(GeneratedFrom.KRS);
+        Instant completedAt = Instant.now();
+        raport.setCompletedAt(completedAt);
+
+        List<RaportSourceDto> sourcesDto = List.of(
+                new RaportSourceDto(Source.KRS, SourceStatus.SUCCESS, null, "{}")
+        );
+
+        when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));
+        when(raportSourceRepository.findAllByRaport(raport)).thenReturn(sourcesDto);
+
+        // when
+        RaportDto raportDto = raportService.getRaport(requestId);
+
+        // then
+        assertEquals(requestId, raportDto.requestId());
+        assertEquals(RaportStatus.DONE, raportDto.status());
+        assertEquals(completedAt, raportDto.completedAt());
+        assertEquals(GeneratedFrom.KRS, raportDto.generatedFrom());
+        assertEquals(krsNum, raportDto.krsNumber());
+        assertEquals(nipNum, raportDto.nipNumber());
+        assertSame(sourcesDto, raportDto.raportSources());
+
+        verify(raportSourceRepository).findAllByRaport(raport);
     }
 }
