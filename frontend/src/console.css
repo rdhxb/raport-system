@@ -1,0 +1,934 @@
+/* ===== App layout – indigo console, KPI tiles, rounded cards ===== */
+/* Colors and fonts come from tokens in index.css. */
+
+/* ----- Header ----- */
+
+.cs {
+  min-height: 100vh;
+}
+
+.cs-top {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+
+.cs-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.cs-logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+}
+
+.cs-logo svg {
+  width: 18px;
+  height: 18px;
+}
+
+.cs-brand-name {
+  font: 700 17px/1 var(--display);
+  letter-spacing: -0.02em;
+}
+
+.cs-top-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cs-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.cs-icon-btn:hover {
+  border-color: var(--border-strong);
+}
+
+/* Header actions ("Pobierz PDF", "Nowy raport") in celadon */
+.cs-top-actions .pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: var(--celadon);
+  color: var(--on-celadon);
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+
+.cs-top-actions .pill-btn:hover:not(:disabled) {
+  background: var(--celadon-hover);
+}
+
+.cs-top-actions .pill-btn.is-error {
+  border-color: var(--err-fg);
+  background: var(--err-bg);
+  color: var(--err-fg);
+}
+
+/* ----- Search ----- */
+
+.cs-search {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+}
+
+.cs-search.is-compact {
+  max-width: 460px;
+  margin-left: 16px;
+}
+
+.cs-search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.cs-search-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--tab-active);
+}
+
+.is-compact .cs-search-box {
+  padding: 3px;
+  border-radius: 11px;
+  box-shadow: none;
+}
+
+.cs-seg {
+  display: flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+
+.cs-seg-btn {
+  min-width: 46px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text-2);
+  font: 600 12px/1 var(--mono);
+  cursor: pointer;
+}
+
+.is-compact .cs-seg-btn {
+  min-height: 28px;
+  min-width: 40px;
+}
+
+.cs-seg-btn.is-active {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.cs-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  font-size: 17px;
+  letter-spacing: 0.04em;
+}
+
+.is-compact .cs-search-input {
+  height: 34px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.cs-search-input:focus {
+  outline: none;
+}
+
+.cs-search-input::placeholder {
+  color: var(--text-2);
+  opacity: 0.7;
+}
+
+.cs-search-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, var(--accent-2)));
+  color: #fff;
+  font: 600 15px/1 var(--sans);
+  cursor: pointer;
+}
+
+.is-compact .cs-search-btn {
+  height: 34px;
+  min-width: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+
+.cs-search-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.cs-search-help {
+  margin: 10px 4px 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.cs-search-help.is-error {
+  color: var(--err-fg);
+}
+
+.is-compact .cs-search-help.is-error {
+  position: absolute;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--err-bg);
+  font-size: 12px;
+}
+
+/* ----- Start ----- */
+
+.cs-start {
+  position: relative;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 88px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.cs-glow {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 420px;
+  z-index: -1;
+  background:
+    radial-gradient(400px 220px at 35% 30%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 70%),
+    radial-gradient(380px 200px at 65% 40%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 70%);
+  filter: blur(20px);
+  pointer-events: none;
+}
+
+.cs-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cs-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok-fg);
+  box-shadow: 0 0 0 4px var(--ok-bg);
+}
+
+.cs-hero-title {
+  font: 700 clamp(36px, 6vw, 62px) / 1.04 var(--display);
+  letter-spacing: -0.035em;
+}
+
+.cs-gradient {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.cs-hero-lead {
+  max-width: 560px;
+  margin: 18px 0 36px;
+  color: var(--text-2);
+  font-size: 17px;
+}
+
+.cs-start .cs-search {
+  text-align: left;
+}
+
+.cs-features {
+  width: 100%;
+  margin: 64px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+
+.cs-feature {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.cs-feature strong {
+  font: 600 15px/1.2 var(--display);
+}
+
+.cs-feature span:last-child {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.cs-feature-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: var(--selected-bg);
+  color: var(--accent);
+}
+
+.cs-feature-icon .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ----- Report ----- */
+
+.cs-report {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cs-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  gap: 24px;
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background:
+    radial-gradient(600px 200px at 0% 0%, var(--tab-active), transparent 70%),
+    var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.cs-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cs-status.is-done {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.cs-status .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.cs-name {
+  font: 700 clamp(24px, 3.4vw, 34px) / 1.12 var(--display);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.cs-ids {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cs-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+
+.cs-id-label {
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.cs-address {
+  margin: 14px 0 0;
+  color: var(--text-2);
+}
+
+.cs-sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cs-source {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+@media (hover: hover) {
+  .cs-source:hover {
+    border-color: var(--border-strong);
+  }
+}
+
+.cs-source.is-active {
+  border-color: var(--accent);
+}
+
+.cs-source-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+}
+
+.cs-source-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.cs-source.is-ok .cs-source-icon {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+.cs-source.is-error .cs-source-icon {
+  background: var(--err-bg);
+  color: var(--err-fg);
+}
+.cs-source.is-wait .cs-source-icon {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.cs-source-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cs-source-detail {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-kpis {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cs-kpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px 18px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.cs-kpi::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--border);
+}
+
+.cs-kpi.tone-ok::before {
+  background: var(--ok-fg);
+}
+.cs-kpi.tone-warn::before {
+  background: var(--warn-fg);
+}
+.cs-kpi.tone-error::before {
+  background: var(--err-fg);
+}
+
+.cs-kpi-label {
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cs-kpi-value {
+  overflow: hidden;
+  font: 700 22px/1.2 var(--display);
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-kpi.tone-ok .cs-kpi-value {
+  color: var(--ok-fg);
+}
+.cs-kpi.tone-warn .cs-kpi-value {
+  color: var(--warn-fg);
+}
+
+.cs-kpi-hint {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Section tabs: full-width bar of equal, large buttons – the main way around the report */
+.cs-tabs {
+  position: sticky;
+  top: 61px;
+  z-index: 40;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  gap: 6px;
+  width: 100%;
+  padding: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
+  scrollbar-width: none;
+}
+
+.cs-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 15px/1 var(--display);
+  white-space: nowrap;
+  scroll-snap-align: center;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+
+.cs-tab .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+
+/* hover only on real pointers – on touch screens it would stick to the last tapped tab */
+@media (hover: hover) {
+  .cs-tab:hover {
+    border-color: var(--accent);
+    background: var(--selected-bg);
+    color: var(--accent);
+  }
+}
+
+.cs-tab.is-active {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, var(--accent-2)));
+  color: #fff;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.cs-tab.is-active .icon {
+  color: inherit;
+}
+
+.cs-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.cs-dot.is-success {
+  background: var(--ok-fg);
+}
+.cs-dot.is-failed {
+  background: var(--err-fg);
+}
+.cs-dot.is-skipped {
+  background: var(--border-strong);
+}
+.cs-dot.is-pending {
+  background: var(--warn-fg);
+  animation: dot-pulse 1.2s ease-in-out infinite;
+}
+
+.cs-tab.is-active .cs-dot {
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.cs-body {
+  padding-top: 4px;
+}
+
+/* ----- Shared tab components as dashboard widgets (:root bumps specificity over App.css) ----- */
+
+:root {
+  .card {
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    color: var(--text-2);
+    font: 600 12px/1.3 var(--sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .card-sub {
+    font-size: 13px;
+  }
+
+  .subhead {
+    font: 600 14px/1.3 var(--display);
+  }
+
+  .field {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+
+  .fields {
+    gap: 8px;
+  }
+
+  .field dt,
+  .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .field dd {
+    font-weight: 500;
+  }
+
+  .badge {
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+    padding: 3px 10px 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+
+  .badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .signals {
+    border-top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .signal {
+    min-height: 52px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+  }
+
+  .notice {
+    border-radius: 12px;
+  }
+
+  .table {
+    font-size: 13px;
+  }
+
+  .table th {
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .table tbody tr:hover td {
+    background: var(--surface-2);
+  }
+
+  .big-value {
+    font: 700 32px/1.15 var(--display);
+    letter-spacing: -0.02em;
+  }
+
+  .btn {
+    border-radius: var(--r-control);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, var(--accent-2)));
+    border-color: transparent;
+    color: #fff;
+  }
+
+  .input {
+    border-radius: var(--r-control);
+    background: var(--surface-2);
+  }
+
+  .zp-stage {
+    border-radius: 14px;
+    background:
+      radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0) 0 0 / 22px 22px,
+      var(--surface-2);
+  }
+}
+
+/* ----- Responsive ----- */
+
+@media (max-width: 1100px) {
+  .cs-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .cs-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cs-top {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+  }
+
+  .cs-search.is-compact {
+    order: 3;
+    max-width: none;
+    margin-left: 0;
+  }
+
+  /* header grows to two rows – tabs stop being sticky instead of guessing its height
+     (relative, not static: the bar stays the offset parent for scrolling the active tab) */
+  .cs-tabs {
+    position: relative;
+  }
+}
+
+@media (max-width: 560px) {
+  :root {
+    --pad: 16px;
+    --gap: 12px;
+  }
+
+  /* header takes two rows here – sticky it would eat a third of the screen */
+  .cs-top {
+    position: static;
+    gap: 10px 12px;
+    padding: 10px 12px;
+  }
+
+  .cs-top-actions .pill-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .cs-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* iOS Safari zooms into any input under 16px on focus */
+  .cs-search-input,
+  .is-compact .cs-search-input,
+  .input {
+    font-size: 16px;
+  }
+
+  .cs-tab {
+    min-height: 44px;
+    gap: 8px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  .cs-tab .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .cs-kpi {
+    padding: 12px 14px;
+  }
+
+  .cs-kpi-value {
+    font-size: 18px;
+  }
+
+  .cs-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 40px;
+    gap: 8px;
+  }
+
+  .cs-feature {
+    padding: 14px;
+  }
+
+  .cs-hero-lead {
+    margin: 14px 0 28px;
+    font-size: 15px;
+  }
+
+  .cs-report {
+    padding: 16px 16px 48px;
+  }
+
+  .cs-hero {
+    padding: 18px;
+  }
+
+  .cs-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cs-start {
+    padding: 48px 16px 32px;
+  }
+
+  .cs-seg-btn {
+    min-width: 38px;
+    padding: 0 6px;
+  }
+
+  .cs-search-btn span {
+    display: none;
+  }
+}
+
+/* Smallest phones: logo without the name keeps all header actions on one row */
+@media (max-width: 400px) {
+  .cs-brand-name {
+    display: none;
+  }
+}
