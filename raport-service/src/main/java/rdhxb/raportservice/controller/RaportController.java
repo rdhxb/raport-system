@@ -1,5 +1,6 @@
 package rdhxb.raportservice.controller;
 
+import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
@@ -19,11 +20,11 @@ public class RaportController {
     private final RaportPdfService pdfService;
 
     @PostMapping("/krs/{krs}")
-    public UUID sendKrsNumber(@PathVariable String krs){
+    public UUID sendKrsNumber(@PathVariable @Pattern(regexp = "\\d{10}", message = "KRS must have exactly 10 digits") String krs){
         return service.sendKrsToExchanger(krs);
     }
     @PostMapping("/nip/{nip}")
-    public UUID sendNipToExchanger(@PathVariable String nip){
+    public UUID sendNipToExchanger(@PathVariable @Pattern(regexp = "\\d{10}", message = "NIP must have exactly 10 digits") String nip){
         return service.sendNipToExchangerDirectly(nip);
     }
     @PostMapping("/{requestId}/aisummary")
