@@ -21,6 +21,7 @@ import rdhxb.krsservice.repository.KrsRepository;
 
 
 import java.io.IOException;
+import java.net.http.HttpConnectTimeoutException;
 import java.util.Objects;
 
 @Slf4j
@@ -53,6 +54,9 @@ public class KrsService {
                 }catch (InterruptedException e){
                     Thread.currentThread().interrupt();
                     throw new TransientApiException("Can't get data from API KRS : " + e.getMessage(), e);
+                }catch (HttpConnectTimeoutException e){
+                    // must be caught before IOException - host unreachable, not a slow server
+                    throw new TransientApiException("Can't connect to API KRS (connect timeout) : " + krsMess.getKrsNum(), e);
                 }catch (IOException e){
                     throw new TransientApiException("Can't get data from API KRS : " + e.getMessage(), e);
                 }

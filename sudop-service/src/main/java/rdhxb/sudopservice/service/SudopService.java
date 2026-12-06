@@ -17,6 +17,7 @@ import rdhxb.sudopservice.entity.SudopModel;
 import rdhxb.sudopservice.repository.SudopRepository;
 import rdhxb.sudopservice.sudopMapper.SudopMapper;
 
+import java.net.http.HttpConnectTimeoutException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -71,6 +72,12 @@ public class SudopService {
                 }
 
 
+            } catch (HttpConnectTimeoutException e) {
+                // host unreachable - must be caught before the generic Exception
+                repliesModel.setErrorMessage("Can't connect to SUDOP API (connect timeout) for nipMessage id : " + nipMessage.getRequestId());
+                repliesModel.setPayload(null);
+                repliesModel.setStatus(Status.FAILED);
+                return repliesModel;
             } catch (Exception e) {
                 repliesModel.setErrorMessage(e.getMessage() + " \n API ERROR for nipMessage id : " + nipMessage.getRequestId());
                 repliesModel.setPayload(null);

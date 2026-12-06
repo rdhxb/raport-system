@@ -21,6 +21,7 @@ import rdhxb.ceidgservice.config.RabbitMqConfig;
 
 
 import java.io.IOException;
+import java.net.http.HttpConnectTimeoutException;
 import java.util.UUID;
 
 @Service
@@ -46,6 +47,9 @@ public class CeidgService {
                 }catch (InterruptedException e){
                     Thread.currentThread().interrupt();
                     throw new TransientApiException("Can't get data from API CEIDG : " + nipMessage.getNIP(), e);
+                }catch (HttpConnectTimeoutException e){
+                    // must be caught before IOException - host unreachable, not a slow server
+                    throw new TransientApiException("Can't connect to API CEIDG (connect timeout) : " + nipMessage.getNIP(), e);
                 }catch (IOException e){
                     throw new TransientApiException("Can't get data from API CEIDG : " + nipMessage.getNIP(), e);
                 }

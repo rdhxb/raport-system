@@ -19,6 +19,7 @@ import rdhxb.whitelistservice.repository.WlRepository;
 import rdhxb.whitelistservice.wlMapper.WlMapper;
 
 import java.io.IOException;
+import java.net.http.HttpConnectTimeoutException;
 
 @Slf4j
 @Service
@@ -52,6 +53,9 @@ public class WlService {
                 }catch (InterruptedException e){
                     Thread.currentThread().interrupt();
                     throw new TransientApiException("Can't get data from api WL : " + nipMessage.getNIP(), e);
+                }catch (HttpConnectTimeoutException e){
+                    // must be caught before IOException - host unreachable, not a slow server
+                    throw new TransientApiException("Can't connect to api WL (connect timeout) : " + nipMessage.getNIP(), e);
                 }catch (IOException e){
                     throw new TransientApiException("Can't get data from api WL : " + nipMessage.getNIP(), e);
                 }
