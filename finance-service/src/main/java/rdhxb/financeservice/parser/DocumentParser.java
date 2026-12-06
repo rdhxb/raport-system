@@ -1,5 +1,6 @@
 package rdhxb.financeservice.parser;
 
+import rdhxb.financeservice.exception.InvalidStatementException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -43,14 +44,14 @@ public class DocumentParser {
         log.info("Statement type: {}", typSprawozdania);
 
         if (typSprawozdania == null) {
-            throw new IllegalArgumentException("Unknown statement type");
+            throw new InvalidStatementException("Unknown statement type");
         }
 
         return switch (typSprawozdania) {
             case "JednostkaInna" -> jednostkaInnaParser.parse(doc, false);
             case "JednostkaMala" -> jednostkaMalaParser.parse(doc);
             case "JednostkaInnaWTys" -> jednostkaInnaParser.parse(doc, true);
-            default -> throw new IllegalArgumentException("Unsupported statement type: " + typSprawozdania);
+            default -> throw new InvalidStatementException("Unsupported statement type: " + typSprawozdania);
         };
     }
 

@@ -7,11 +7,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.xml.sax.SAXException;
+import rdhxb.financeservice.exception.InvalidStatementException;
 import rdhxb.financeservice.service.FinanceService;
 
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
-import java.io.InputStream;
 
 @RestController
 @RequestMapping("/finance")
@@ -21,15 +21,14 @@ public class FinanceController {
     private final FinanceService service;
 
     @PostMapping("/upload")
-    public String uploadXmlFile(@RequestParam("file") MultipartFile file) throws IOException, ParserConfigurationException, SAXException {
+    public String uploadXmlFile(
+            @RequestParam("file") MultipartFile file)
+            throws IOException, ParserConfigurationException, SAXException {
 
         if (file.isEmpty()){
-            return "fAIL TO UPLOAD !";
+            throw new InvalidStatementException("File is empty");
         }
-
-        // obsluga bledow
-
+        // remaining errors are mapped to HTTP statuses in FinanceExceptionHandler
         return service.saveData(file);
-
     }
 }

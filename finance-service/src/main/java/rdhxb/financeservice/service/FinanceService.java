@@ -1,5 +1,6 @@
 package rdhxb.financeservice.service;
 
+import rdhxb.financeservice.exception.InvalidStatementException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -122,7 +123,7 @@ public class FinanceService {
 
     private String handleDuplicates(SprawozdanieModel sModel){
         if (sModel.getKrs() == null || sModel.getOkresDo() == null){
-            throw new IllegalArgumentException("Brak KRS lub okresu w sprawozdaniu");
+            throw new InvalidStatementException("Brak KRS lub okresu w sprawozdaniu");
         }
         String mess = "";
 
