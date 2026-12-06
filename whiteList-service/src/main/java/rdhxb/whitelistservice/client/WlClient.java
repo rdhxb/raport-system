@@ -20,8 +20,9 @@ import java.time.LocalDate;
 @Component
 public class WlClient {
 
-    private final Duration timeoutDuration = Duration.ofSeconds(5);
-    private final HttpClient wlClient = HttpClient.newBuilder().connectTimeout(timeoutDuration).build();
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
+    private final HttpClient wlClient = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Value("${wl.api.url}")
@@ -32,7 +33,7 @@ public class WlClient {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + "/search/nip/" + nipNumber + "?date=" + LocalDate.now()))
-                .timeout(timeoutDuration)
+                .timeout(REQUEST_TIMEOUT)
                 .GET()
                 .build();
 

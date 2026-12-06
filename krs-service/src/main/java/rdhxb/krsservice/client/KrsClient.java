@@ -18,8 +18,9 @@ import java.time.Duration;
 @Component
 public class KrsClient {
 
-    private final Duration timeoutDuration = Duration.ofSeconds(5);
-    private final HttpClient krsClient = HttpClient.newBuilder().connectTimeout(timeoutDuration).build();
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
+    private final HttpClient krsClient = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Value("${krs.api.url}")
@@ -28,7 +29,7 @@ public class KrsClient {
     public KrsApiResponse getData(String krsNumber) throws IOException, InterruptedException, PermanentApiException {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + "/OdpisAktualny/" + krsNumber + "?rejestr=P&format=json"))
-                .timeout(timeoutDuration)
+                .timeout(REQUEST_TIMEOUT)
                 .GET()
                 .build();
 

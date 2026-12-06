@@ -20,8 +20,9 @@ import java.time.Duration;
 @Component
 public class CeidgClient {
 
-    private final Duration timeoutDuration = Duration.ofSeconds(5);
-    private final HttpClient ceidgClient = HttpClient.newBuilder().connectTimeout(timeoutDuration).build();
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
+    private final HttpClient ceidgClient = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Value("${ceidg.api.url}")
@@ -38,7 +39,7 @@ public class CeidgClient {
         HttpRequest request = HttpRequest.newBuilder()
                 .header("Authorization", "Bearer " + token)
                 .uri(URI.create(baseUrl + "/firma?nip=" + nipNumer))
-                .timeout(timeoutDuration)
+                .timeout(REQUEST_TIMEOUT)
                 .GET()
                 .build();
 

@@ -11,6 +11,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.concurrent.TimeUnit;
 
@@ -21,8 +22,10 @@ public class SudopClient {
     private static final int MAX_QUEUE_POLLS = 20;
     private static final int POLL_INTERVAL_SECONDS = 5;
     private static final int AID_HISTORY_YEARS = 3;
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
 
-    private final HttpClient sudopClient = HttpClient.newHttpClient();
+    private final HttpClient sudopClient = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Value("${sudop.api.url}")
@@ -86,6 +89,7 @@ public class SudopClient {
         return HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + urlPart))
                 .GET()
+                .timeout(REQUEST_TIMEOUT)
                 .build();
     }
 }

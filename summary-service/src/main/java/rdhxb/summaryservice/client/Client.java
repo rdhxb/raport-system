@@ -21,7 +21,10 @@ import java.util.Map;
 @Slf4j
 public class Client {
 
-    private final HttpClient client = HttpClient.newHttpClient();
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(180);
+
+    private final HttpClient client = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
     private final ObjectMapper mapper;
 
     @Value("${ollama.url}")
@@ -53,7 +56,7 @@ public class Client {
                 .uri(URI.create(baseUrl + "/api/chat"))
                 .header("Content-Type", "application/json")
                 // generation on Jetson takes tens of seconds - without this it could hang forever
-                .timeout(Duration.ofSeconds(180))
+                .timeout(REQUEST_TIMEOUT)
                 .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)))
                 .build();
 
