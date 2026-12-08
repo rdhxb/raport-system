@@ -1,5 +1,6 @@
 package rdhxb.ceidgservice.client;
 
+import rdhxb.common.base.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -48,26 +49,26 @@ public class CeidgClient {
         int status = response.statusCode();
 
         if (status == 401) {
-            throw new PermanentApiException("CEIDG API token expired or invalid !");
+            throw new PermanentApiException("CEIDG API token expired or invalid !", ErrorCode.AUTH);
         }
         // 50 req / 3 min  | 429 → 180 s block counted from the last request; retrying would extend it.
         if (status == 429){
-            throw new PermanentApiException("CEIDG API too many request try again in 3 minutes");
+            throw new PermanentApiException("CEIDG API too many request try again in 3 minutes", ErrorCode.RATE_LIMIT);
         }
         // 5xx (500, 502, 503, 504) are temporary server problems – worth retrying
         if (status >= 500){
-            throw new TransientApiException("CEIDG API returned " + status + " for nip number " + nipNumer, null);
+            throw new TransientApiException("CEIDG API returned " + status + " for nip number " + nipNumer, ErrorCode.UNAVAILABLE, null);
         }
         if (status == 204){
             return null;
         }
         if (status != 200){
-            throw new PermanentApiException("CEIDG API returned " + status + " for nip number " + nipNumer);
+            throw new PermanentApiException("CEIDG API returned " + status + " for nip number " + nipNumer, ErrorCode.fromHttpStatus(status));
         }
         try {
             return mapper.readValue(response.body(), CeidgApiResponse.class);
         } catch (JacksonException e) {
-            throw new PermanentApiException("Bad json from CEIDG API " + e.getMessage());
+            throw new PermanentApiException("Bad json from CEIDG API " + e.getMessage(), ErrorCode.BAD_RESPONSE);
         }
 
     }

@@ -1,5 +1,7 @@
 package rdhxb.krsservice.service;
 
+import java.net.http.HttpTimeoutException;
+import rdhxb.common.base.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -45,6 +47,7 @@ public class KrsService {
         if (krsMess.getKrsNum() == null){
             replies.setStatus(Status.FAILED);
             replies.setErrorMessage("Krs number not found !");
+            replies.setErrorCode(ErrorCode.INVALID_INPUT);
             return replies;
         }else {
             try {
@@ -53,12 +56,14 @@ public class KrsService {
                     data = krsClient.getData(krsMess.getKrsNum());
                 }catch (InterruptedException e){
                     Thread.currentThread().interrupt();
-                    throw new TransientApiException("Can't get data from API KRS : " + e.getMessage(), e);
+                    throw new TransientApiException("Can't get data from API KRS : " + e.getMessage(), ErrorCode.INTERNAL, e);
                 }catch (HttpConnectTimeoutException e){
                     // must be caught before IOException - host unreachable, not a slow server
-                    throw new TransientApiException("Can't connect to API KRS (connect timeout) : " + krsMess.getKrsNum(), e);
+                    throw new TransientApiException("Can't connect to API KRS (connect timeout) : " + krsMess.getKrsNum(), ErrorCode.UNAVAILABLE, e);
                 }catch (IOException e){
-                    throw new TransientApiException("Can't get data from API KRS : " + e.getMessage(), e);
+                    // HttpTimeoutException = server connected but answered too slowly
+                    ErrorCode code = e instanceof HttpTimeoutException ? ErrorCode.TIMEOUT : ErrorCode.UNAVAILABLE;
+                    throw new TransientApiException("Can't get data from API KRS : " + e.getMessage(), code, e);
                 }
                 KrsModel krsModel = mapper.toKrsModel(data, krsMess.getId());
                 KrsModel modelInDb = repo.findKrsModelByKrsNumber(krsMess.getKrsNum());
@@ -80,15 +85,18 @@ public class KrsService {
                     return replies;
                 }
             } catch (PermanentApiException e) {
-                replies.setStatus(Status.FAILED);
+                // 404 = KRS number not in the register, not an API failure
+                replies.setStatus(e.getErrorCode() == ErrorCode.NOT_FOUND ? Status.NOT_FOUND : Status.FAILED);
                 replies.setPayload(null);
                 replies.setErrorMessage(e.getMessage());
+                replies.setErrorCode(e.getErrorCode());
                 log.error("Failed ! {}", e.getMessage(), e);
                 return replies;
             }
         }
         replies.setStatus(Status.FAILED);
         replies.setErrorMessage("NO KRS API for krsNum : " + krsMess.getKrsNum() + " requestId : " + krsMess.getId());
+        replies.setErrorCode(ErrorCode.BAD_RESPONSE);
         return replies;
     }
 

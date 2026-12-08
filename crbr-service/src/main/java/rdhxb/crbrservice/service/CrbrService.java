@@ -1,6 +1,7 @@
 package rdhxb.crbrservice.service;
 
 
+import rdhxb.common.base.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -48,6 +49,7 @@ public class CrbrService {
         if (krsMessage.getKrsNum() == null){
             log.error("No KRS number !");
             repliesModel.setErrorMessage("No KRS number provided !");
+            repliesModel.setErrorCode(ErrorCode.INVALID_INPUT);
             repliesModel.setStatus(Status.FAILED);
             repliesModel.setPayload(null);
 
@@ -101,6 +103,7 @@ public class CrbrService {
         }catch (PermanentApiException e){
             log.error("Error with krs : {}", krsMessage.getKrsNum(), e);
             repliesModel.setErrorMessage(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+            repliesModel.setErrorCode(e.getErrorCode());
             repliesModel.setStatus(Status.FAILED);
 
             return repliesModel;

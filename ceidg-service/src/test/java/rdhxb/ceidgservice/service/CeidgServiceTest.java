@@ -1,6 +1,7 @@
 package rdhxb.ceidgservice.service;
 
 
+import rdhxb.common.base.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -57,6 +58,7 @@ public class CeidgServiceTest {
 
         // then
         assertThat(result.getStatus()).isEqualTo(Status.NOT_FOUND);
+        assertThat(result.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND);
         assertThat(result.getRequestId()).isEqualTo(requestId);
         verifyNoInteractions(repository, mapper);
     }

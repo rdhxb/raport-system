@@ -1,5 +1,6 @@
 package rdhxb.whitelistservice.service;
 
+import rdhxb.common.base.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -111,6 +112,7 @@ public class ServiceTest {
         assertEquals(Source.WL, replies.getSource());
         assertEquals(id, replies.getRequestId());
         assertTrue(replies.getErrorMessage().contains("NIP"));
+        assertEquals(ErrorCode.INVALID_INPUT, replies.getErrorCode());
         assertNull(replies.getPayload());
         verifyNoInteractions(wlClient, wlMapper, wlRepository);
 
@@ -124,7 +126,7 @@ public class ServiceTest {
         nipMessage.setNIP(nipNum);
         nipMessage.setRequestId(id);
 
-        when(wlClient.getData(nipNum)).thenThrow(new PermanentApiException("API error"));
+        when(wlClient.getData(nipNum)).thenThrow(new PermanentApiException("API error", ErrorCode.RATE_LIMIT));
 
         RepliesModel replies = wlService.receiveNipNumber(nipMessage);
 
@@ -134,6 +136,7 @@ public class ServiceTest {
         assertEquals(Source.WL, replies.getSource());
         assertEquals(id, replies.getRequestId());
         assertEquals("API error", replies.getErrorMessage());
+        assertEquals(ErrorCode.RATE_LIMIT, replies.getErrorCode());
         assertNull(replies.getPayload());
 
     }
@@ -150,13 +153,15 @@ public class ServiceTest {
         when(wlClient.getData(nipNum)).thenThrow(new IOException("timeout"));
 
 
-        assertThrows(TransientApiException.class, () -> wlService.receiveNipNumber(nipMessage));
+        TransientApiException tx = assertThrows(TransientApiException.class, () -> wlService.receiveNipNumber(nipMessage));
+        assertEquals(ErrorCode.UNAVAILABLE, tx.getErrorCode());
         verifyNoInteractions(wlRepository);
 
     }
 
     @Test
-    public void shouldReturnFailedWhenMapperReturnsNull(){
+    // API answered 200 but without a subject = NIP not in the register
+    public void shouldReturnNotFoundWhenMapperReturnsNull(){
         UUID id = UUID.randomUUID();
         String nipNum = "000000000";
         NIPMessage nipMessage = new NIPMessage();
@@ -167,10 +172,11 @@ public class ServiceTest {
 
         RepliesModel replies = wlService.receiveNipNumber(nipMessage);
 
-        assertEquals(Status.FAILED, replies.getStatus());
+        assertEquals(Status.NOT_FOUND, replies.getStatus());
         assertEquals(Source.WL, replies.getSource());
         assertEquals(id, replies.getRequestId());
         assertTrue(replies.getErrorMessage().contains(nipNum));
+        assertEquals(ErrorCode.NOT_FOUND, replies.getErrorCode());
         assertNull(replies.getPayload());
         verify(wlRepository, never()).save(any());
         verify(wlRepository, never()).delete(any());

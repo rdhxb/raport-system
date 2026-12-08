@@ -1,5 +1,6 @@
 package rdhxb.crbrservice.service;
 
+import rdhxb.common.base.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -143,7 +144,7 @@ public class CrbrServiceTest {
         String krs = "1231231231";
         KRSNumberModel message = new KRSNumberModel(UUID.randomUUID(), krs);
 
-        when(client.getDataFromKrs(krs)).thenThrow(new PermanentApiException("Error with krs :" +  krs));
+        when(client.getDataFromKrs(krs)).thenThrow(new PermanentApiException("Error with krs :" +  krs, ErrorCode.BAD_RESPONSE));
 
 
 
@@ -153,6 +154,7 @@ public class CrbrServiceTest {
         // then
         assertEquals(Status.FAILED, replies.getStatus());
         assertEquals("Error with krs :" +  krs, replies.getErrorMessage());
+        assertEquals(ErrorCode.BAD_RESPONSE, replies.getErrorCode());
         verify(client, never()).getDataFromPesel(any());
         verifyNoInteractions(mapper, crbrTranService);
     }
@@ -163,7 +165,7 @@ public class CrbrServiceTest {
         String krs = "1231231231";
         KRSNumberModel message = new KRSNumberModel(UUID.randomUUID(), krs);
 
-        when(client.getDataFromKrs(krs)).thenThrow(new TransientApiException("CRBR API timeout for krs : " + krs, null));
+        when(client.getDataFromKrs(krs)).thenThrow(new TransientApiException("CRBR API timeout for krs : " + krs, ErrorCode.UNAVAILABLE, null));
 
         // when + then – exception must leave the listener so Spring AMQP retry kicks in
         assertThrows(TransientApiException.class, () -> crbrService.receiverKrsNumber(message));

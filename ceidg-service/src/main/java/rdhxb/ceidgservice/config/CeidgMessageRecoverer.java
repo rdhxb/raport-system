@@ -1,5 +1,7 @@
 package rdhxb.ceidgservice.config;
 
+import rdhxb.common.exception.TransientApiException;
+import rdhxb.common.base.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
@@ -33,6 +35,7 @@ public class CeidgMessageRecoverer implements MessageRecoverer {
             replies.setSource(Source.CEIDG);
             replies.setStatus(Status.FAILED);
             replies.setErrorMessage(rootMessage(cause));
+            replies.setErrorCode(rootErrorCode(cause));
 
             template.convertAndSend("", RabbitMqConfig.REPLIES, replies);
         } catch (Exception e) {
@@ -41,6 +44,16 @@ public class CeidgMessageRecoverer implements MessageRecoverer {
 
         // Always reject (even if the reply failed) so the message is not lost but goes to the DLQ
         throw new AmqpRejectAndDontRequeueException(cause);
+    }
+
+    // Transient errors carry their own code; anything else that exhausted retries is our bug
+    private ErrorCode rootErrorCode(Throwable cause) {
+        for (Throwable t = cause; t != null; t = t.getCause()) {
+            if (t instanceof TransientApiException e) {
+                return e.getErrorCode();
+            }
+        }
+        return ErrorCode.INTERNAL;
     }
 
     private String rootMessage(Throwable cause) {

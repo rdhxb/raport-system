@@ -1,5 +1,6 @@
 package rdhxb.summaryservice.service;
 
+import rdhxb.common.base.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -63,6 +64,7 @@ public class SummaryService {
 
         replies.setStatus(Status.FAILED);
         replies.setErrorMessage("Fail to get response from Jetson !");
+        replies.setErrorCode(ErrorCode.UNAVAILABLE);
 
         return replies;
     }

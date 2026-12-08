@@ -1,5 +1,6 @@
 package rdhxb.crbrservice.client;
 
+import rdhxb.common.base.ErrorCode;
 import jakarta.xml.bind.JAXBElement;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.oxm.UnmarshallingFailureException;
@@ -45,30 +46,31 @@ public class CrbrClient extends WebServiceGatewaySupport {
         } catch (SoapFaultClientException e) {
             log.error("CRBR API SOAP fault dla : {} -> {}", identyfikator, e.getFaultStringOrReason(), e);
             String eMess = "CRBR API SOAP fault dla : " + identyfikator + " -> " +  e.getFaultStringOrReason();
-            throw new PermanentApiException(eMess);
+            // the service itself rejected the request with an error
+            throw new PermanentApiException(eMess, ErrorCode.BAD_RESPONSE);
 
         } catch (WebServiceIOException e) {
             // Timeout, connection refused, unknown host, HTTP 5xx (WebServiceTransportException) – worth retrying
             log.error("CRBR API blad polaczenia dla : {} -> {}", identyfikator, e.getMessage(), e);
             String eMess = "CRBR API blad polaczenia dla : " + identyfikator + " -> " +  e.getMessage();
-            throw new TransientApiException(eMess, e);
+            throw new TransientApiException(eMess, ErrorCode.UNAVAILABLE, e);
 
         } catch (WebServiceException e) {
             // Any other Spring-WS error (e.g. building the SOAP message) – retrying won't help
             log.error("CRBR API blad dla : {} -> {}", identyfikator, e.getMessage(), e);
             String eMess = "CRBR API blad dla : " + identyfikator + " -> " +  e.getMessage();
-            throw new PermanentApiException(eMess);
+            throw new PermanentApiException(eMess, ErrorCode.INTERNAL);
         } catch (UnmarshallingFailureException e){
             // Response XML doesn't match the schema – retrying won't help
             log.error("CRBR API zly XML dla : {} -> {}", identyfikator, e.getMessage(), e);
             String eMess = "CRBR API zly XML dla : " + identyfikator + " -> " + e.getMessage();
-            throw new PermanentApiException(eMess);
+            throw new PermanentApiException(eMess, ErrorCode.BAD_RESPONSE);
         }
 
         if (response == null || response.getValue() == null) {
             log.error("CRBR API pusta odpowiedz dla : {}", identyfikator);
             String eMess = "CRBR API pusta odpowiedz dla : " + identyfikator;
-            throw new PermanentApiException(eMess);
+            throw new PermanentApiException(eMess, ErrorCode.BAD_RESPONSE);
         }
 
 

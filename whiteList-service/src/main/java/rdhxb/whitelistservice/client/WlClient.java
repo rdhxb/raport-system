@@ -1,5 +1,6 @@
 package rdhxb.whitelistservice.client;
 
+import rdhxb.common.base.ErrorCode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import rdhxb.common.exception.PermanentApiException;
@@ -43,21 +44,21 @@ public class WlClient {
 
         // server problem trying again should help if its temporary problem
         if ( status >= 500){
-            throw new TransientApiException("WL API returned " + status + " for nip number : " + nipNumber, null);
+            throw new TransientApiException("WL API returned " + status + " for nip number : " + nipNumber, ErrorCode.UNAVAILABLE, null);
         }
 
         // daily limit for wl is 100 requests reset every midnight
         if (status == 429){
-            throw new PermanentApiException("WL API daily request limit reached – try again after midnight");
+            throw new PermanentApiException("WL API daily request limit reached – try again after midnight", ErrorCode.RATE_LIMIT);
         }
         // Any other non-200 (e.g. 400) means a bad request – retrying won't help
         if (status != 200){
-            throw new PermanentApiException("WL API returned " + status + " for nip number :  " + nipNumber);
+            throw new PermanentApiException("WL API returned " + status + " for nip number :  " + nipNumber, ErrorCode.fromHttpStatus(status));
         }
         try {
             return mapper.readValue(response.body(), WlApiResponse.class);
         }catch (JacksonException e){
-            throw new PermanentApiException("Wrong json from WL API " + e.getMessage());
+            throw new PermanentApiException("Wrong json from WL API " + e.getMessage(), ErrorCode.BAD_RESPONSE);
         }
 
 

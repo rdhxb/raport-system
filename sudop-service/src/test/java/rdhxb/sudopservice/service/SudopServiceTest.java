@@ -1,5 +1,7 @@
 package rdhxb.sudopservice.service;
 
+import rdhxb.common.exception.PermanentApiException;
+import rdhxb.common.base.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -60,6 +62,7 @@ public class SudopServiceTest {
 
         // then
         assertThat(replie.getStatus()).isEqualTo(Status.FAILED);
+        assertThat(replie.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT);
         assertThat(replie.getRequestId()).isEqualTo(requestId);
 
         verifyNoInteractions(client, repository, mapper);
@@ -67,7 +70,7 @@ public class SudopServiceTest {
     }
 
     @Test
-    void shouldReturnNotFoundWhenNoResults() throws IOException, InterruptedException {
+    void shouldReturnNotFoundWhenNoResults() throws IOException, InterruptedException, PermanentApiException {
         //given
         UUID requestId = UUID.randomUUID();
         RepliesModel replie = new RepliesModel();
@@ -87,12 +90,13 @@ public class SudopServiceTest {
 
         // then
         assertThat(replie.getStatus()).isEqualTo(Status.NOT_FOUND);
+        assertThat(replie.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND);
         assertThat(replie.getRequestId()).isEqualTo(requestId);
         verifyNoInteractions(mapper);
 
     }
     @Test
-    void shouldSaveAllResultsAndReturnList() throws IOException, InterruptedException {
+    void shouldSaveAllResultsAndReturnList() throws IOException, InterruptedException, PermanentApiException {
         //given
         UUID requestId = UUID.randomUUID();
         RepliesModel replie = new RepliesModel();
@@ -133,7 +137,7 @@ public class SudopServiceTest {
         assertThat(replie.getPayload()).isEqualTo(List.of(data1, data2));
     }
 
-    @Test void shouldReturnFailedWhenClientThrows() throws IOException, InterruptedException {
+    @Test void shouldReturnFailedWhenClientThrows() throws IOException, InterruptedException, PermanentApiException {
         //given
         UUID requestId = UUID.randomUUID();
         RepliesModel replie = new RepliesModel();
@@ -147,7 +151,7 @@ public class SudopServiceTest {
         mess.setNIP(nip);
 
         when(client.getData(nip))
-                .thenThrow(new IllegalStateException("Fail to catch data"));
+                .thenThrow(new PermanentApiException("Fail to catch data", ErrorCode.UNAVAILABLE));
 
         // when
         replie = service.receiveNipNumber(mess);
@@ -156,6 +160,7 @@ public class SudopServiceTest {
         assertThat(replie.getStatus()).isEqualTo(Status.FAILED);
         assertThat(replie.getPayload()).isNull();
         assertThat(replie.getErrorMessage()).contains("Fail to catch data");
+        assertThat(replie.getErrorCode()).isEqualTo(ErrorCode.UNAVAILABLE);
         verifyNoInteractions(repository, mapper);
     }
 

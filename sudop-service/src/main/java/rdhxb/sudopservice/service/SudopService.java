@@ -1,5 +1,9 @@
 package rdhxb.sudopservice.service;
 
+import java.io.IOException;
+import java.net.http.HttpTimeoutException;
+import rdhxb.common.exception.PermanentApiException;
+import rdhxb.common.base.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -31,6 +35,14 @@ public class SudopService {
     private final SudopRepository sudopRepository;
     private final SudopMapper mapper;
 
+    // Client errors carry their code; IO errors mean the API was slow or unreachable
+    private ErrorCode errorCodeOf(Exception e){
+        if (e instanceof PermanentApiException p) return p.getErrorCode();
+        if (e instanceof HttpTimeoutException) return ErrorCode.TIMEOUT;
+        if (e instanceof IOException) return ErrorCode.UNAVAILABLE;
+        return ErrorCode.INTERNAL;
+    }
+
     @RabbitListener(queues = RabbitMqConfig.QUEUE)
     @SendTo(RabbitMqConfig.REPLIES)
     public RepliesModel receiveNipNumber(NIPMessage nipMessage){
@@ -42,6 +54,7 @@ public class SudopService {
 
         if (nipMessage.getNIP() == null){
             repliesModel.setErrorMessage("No nip in messeg with id : " + nipMessage.getRequestId());
+            repliesModel.setErrorCode(ErrorCode.INVALID_INPUT);
             repliesModel.setStatus(Status.FAILED);
             repliesModel.setPayload(null);
             return repliesModel;
@@ -67,6 +80,7 @@ public class SudopService {
 
                 }else {
                     repliesModel.setStatus(Status.NOT_FOUND);
+                    repliesModel.setErrorCode(ErrorCode.NOT_FOUND);
                     repliesModel.setPayload(null);
                     return repliesModel;
                 }
@@ -75,11 +89,13 @@ public class SudopService {
             } catch (HttpConnectTimeoutException e) {
                 // host unreachable - must be caught before the generic Exception
                 repliesModel.setErrorMessage("Can't connect to SUDOP API (connect timeout) for nipMessage id : " + nipMessage.getRequestId());
+                repliesModel.setErrorCode(ErrorCode.UNAVAILABLE);
                 repliesModel.setPayload(null);
                 repliesModel.setStatus(Status.FAILED);
                 return repliesModel;
             } catch (Exception e) {
                 repliesModel.setErrorMessage(e.getMessage() + " \n API ERROR for nipMessage id : " + nipMessage.getRequestId());
+                repliesModel.setErrorCode(errorCodeOf(e));
                 repliesModel.setPayload(null);
                 repliesModel.setStatus(Status.FAILED);
                 return repliesModel;

@@ -1,5 +1,6 @@
 package rdhxb.financeservice.service;
 
+import rdhxb.common.base.ErrorCode;
 import rdhxb.financeservice.exception.InvalidStatementException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,6 +51,7 @@ public class FinanceService {
 
         if (message.getKrsNum() == null){
             replies.setErrorMessage("No krs number !");
+            replies.setErrorCode(ErrorCode.INVALID_INPUT);
             replies.setStatus(Status.FAILED);
             return replies;
         }
@@ -60,6 +62,7 @@ public class FinanceService {
         if (sprawozdanieModel == null){
             replies.setStatus(Status.NOT_FOUND);
             replies.setErrorMessage("Not found sprawozdanie with krs : " + message.getKrsNum());
+            replies.setErrorCode(ErrorCode.NOT_FOUND);
             return replies;
         }else {
             try {
@@ -76,12 +79,15 @@ public class FinanceService {
                 } catch (Exception e) {
                     log.error("Fail to build finance table due to : {}", e.getMessage());
                     replies.setStatus(Status.FAILED);
+                    replies.setErrorMessage("Fail to build finance table due to : " + e.getMessage());
+                    replies.setErrorCode(ErrorCode.INTERNAL);
                     return replies;
                 }
 
             } catch (Exception e) {
                 replies.setStatus(Status.FAILED);
                 replies.setErrorMessage("mapper or db fail !");
+                replies.setErrorCode(ErrorCode.INTERNAL);
                 return replies;
             }
 

@@ -1,5 +1,7 @@
 package rdhxb.whitelistservice.service;
 
+import java.net.http.HttpTimeoutException;
+import rdhxb.common.base.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -41,6 +43,7 @@ public class WlService {
         if (nipMessage.getNIP() == null){
             log.error("NIP number not found !!");
             replies.setErrorMessage("NIP number not provided !");
+            replies.setErrorCode(ErrorCode.INVALID_INPUT);
             replies.setStatus(Status.FAILED);
             return replies;
         }
@@ -52,12 +55,14 @@ public class WlService {
                     dataResponse = wlClient.getData(nipMessage.getNIP());
                 }catch (InterruptedException e){
                     Thread.currentThread().interrupt();
-                    throw new TransientApiException("Can't get data from api WL : " + nipMessage.getNIP(), e);
+                    throw new TransientApiException("Can't get data from api WL : " + nipMessage.getNIP(), ErrorCode.INTERNAL, e);
                 }catch (HttpConnectTimeoutException e){
                     // must be caught before IOException - host unreachable, not a slow server
-                    throw new TransientApiException("Can't connect to api WL (connect timeout) : " + nipMessage.getNIP(), e);
+                    throw new TransientApiException("Can't connect to api WL (connect timeout) : " + nipMessage.getNIP(), ErrorCode.UNAVAILABLE, e);
                 }catch (IOException e){
-                    throw new TransientApiException("Can't get data from api WL : " + nipMessage.getNIP(), e);
+                    // HttpTimeoutException = server connected but answered too slowly
+                    ErrorCode code = e instanceof HttpTimeoutException ? ErrorCode.TIMEOUT : ErrorCode.UNAVAILABLE;
+                    throw new TransientApiException("Can't get data from api WL : " + nipMessage.getNIP(), code, e);
                 }
 
                 WlModel model = wlMapper.toWlModel(dataResponse,nipMessage.getRequestId());
@@ -81,11 +86,13 @@ public class WlService {
                 log.error(e.getMessage());
                 replies.setStatus(Status.FAILED);
                 replies.setErrorMessage(e.getMessage());
+                replies.setErrorCode(e.getErrorCode());
                 replies.setPayload(null);
                 return replies;
             }
-            replies.setStatus(Status.FAILED);
+            replies.setStatus(Status.NOT_FOUND);
             replies.setErrorMessage("No WL for NIP : " +  nipMessage.getNIP());
+            replies.setErrorCode(ErrorCode.NOT_FOUND);
             return replies;
     }
 

@@ -1,5 +1,7 @@
 package rdhxb.ceidgservice.service;
 
+import java.net.http.HttpTimeoutException;
+import rdhxb.common.base.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -38,7 +40,7 @@ public class CeidgService {
     public RepliesModel receiveNipNumber(NIPMessage nipMessage){
 
         if (nipMessage.getNIP() == null){
-            return prepRepliesModel(nipMessage,null,Status.FAILED, "No NIP number in message, for request id : " + nipMessage.getRequestId());
+            return prepRepliesModel(nipMessage,null,Status.FAILED, "No NIP number in message, for request id : " + nipMessage.getRequestId(), ErrorCode.INVALID_INPUT);
         }else {
             try {
                 CeidgApiResponse data;
@@ -46,31 +48,33 @@ public class CeidgService {
                     data = ceidgClient.getData(nipMessage.getNIP());
                 }catch (InterruptedException e){
                     Thread.currentThread().interrupt();
-                    throw new TransientApiException("Can't get data from API CEIDG : " + nipMessage.getNIP(), e);
+                    throw new TransientApiException("Can't get data from API CEIDG : " + nipMessage.getNIP(), ErrorCode.INTERNAL, e);
                 }catch (HttpConnectTimeoutException e){
                     // must be caught before IOException - host unreachable, not a slow server
-                    throw new TransientApiException("Can't connect to API CEIDG (connect timeout) : " + nipMessage.getNIP(), e);
+                    throw new TransientApiException("Can't connect to API CEIDG (connect timeout) : " + nipMessage.getNIP(), ErrorCode.UNAVAILABLE, e);
                 }catch (IOException e){
-                    throw new TransientApiException("Can't get data from API CEIDG : " + nipMessage.getNIP(), e);
+                    // HttpTimeoutException = server connected but answered too slowly
+                    ErrorCode code = e instanceof HttpTimeoutException ? ErrorCode.TIMEOUT : ErrorCode.UNAVAILABLE;
+                    throw new TransientApiException("Can't get data from API CEIDG : " + nipMessage.getNIP(), code, e);
                 }
 
                 if (data == null){
-                    return prepRepliesModel(nipMessage,null,Status.NOT_FOUND, "CEIDG data not found for nip : " + nipMessage.getNIP());
+                    return prepRepliesModel(nipMessage,null,Status.NOT_FOUND, "CEIDG data not found for nip : " + nipMessage.getNIP(), ErrorCode.NOT_FOUND);
                 }
                 CeidgModel ceidgModel = mapper.toCeidgModel(data,nipMessage.getRequestId());
                 replaceDataIfExist(ceidgModel);
                 CeidgData ceidgData = mapper.toCeidgData(ceidgModel);
-                return prepRepliesModel(nipMessage, ceidgData, Status.SUCCESS, "");
+                return prepRepliesModel(nipMessage, ceidgData, Status.SUCCESS, "", null);
 
             } catch (PermanentApiException e) {
                 log.error(e.getMessage());
-                return prepRepliesModel(nipMessage, null, Status.FAILED, e.getMessage());
+                return prepRepliesModel(nipMessage, null, Status.FAILED, e.getMessage(), e.getErrorCode());
 
             }
         }
     }
 
-    public RepliesModel prepRepliesModel(NIPMessage nipMessage, CeidgData data, Status status, String errorMessage){
+    public RepliesModel prepRepliesModel(NIPMessage nipMessage, CeidgData data, Status status, String errorMessage, ErrorCode errorCode){
 
         RepliesModel repliesModel = new RepliesModel();
         repliesModel.setRequestId(nipMessage.getRequestId());
@@ -78,6 +82,7 @@ public class CeidgService {
         repliesModel.setStatus(status);
         repliesModel.setPayload(data);
         repliesModel.setErrorMessage(errorMessage);
+        repliesModel.setErrorCode(errorCode);
 
         return repliesModel;
     }

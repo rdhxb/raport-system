@@ -1,5 +1,6 @@
 package rdhxb.financeservice.service;
 
+import rdhxb.common.base.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -55,6 +56,7 @@ public class FinanceServiceTest {
         RepliesModel result = service.getRequest(new KRSNumberModel(UUID.randomUUID(), null));
 
         assertThat(result.getStatus()).isEqualTo(Status.FAILED);
+        assertThat(result.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT);
         verifyNoInteractions(repository);
     }
 
@@ -66,6 +68,7 @@ public class FinanceServiceTest {
 
         assertThat(result.getStatus()).isEqualTo(Status.NOT_FOUND);
         assertThat(result.getErrorMessage()).contains(krs);
+        assertThat(result.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND);
     }
 
     @Test
@@ -99,6 +102,7 @@ public class FinanceServiceTest {
 
         assertThat(result.getStatus()).isEqualTo(Status.FAILED);
         assertThat(result.getErrorMessage()).isEqualTo("mapper or db fail !");
+        assertThat(result.getErrorCode()).isEqualTo(ErrorCode.INTERNAL);
     }
 
     @Test

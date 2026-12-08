@@ -1,5 +1,6 @@
 package rdhxb.krsservice.service;
 
+import rdhxb.common.base.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -124,11 +125,33 @@ public class KrsServiceTest {
     }
 
     @Test
-    void shouldReturnFailedWhenClientThrowsPermanentException() throws PermanentApiException, IOException, InterruptedException {
+    void shouldReturnNotFoundWhenKrsNotInRegister() throws PermanentApiException, IOException, InterruptedException {
         // given
         String krs = "1231231231";
         when(krsClient.getData(krs)).thenThrow(
-                new PermanentApiException("KRS 1231231231 not found")
+                new PermanentApiException("KRS 1231231231 not found", ErrorCode.NOT_FOUND)
+        );
+        UUID requestId = UUID.randomUUID();
+        KRSNumberModel krsNumberModel = new KRSNumberModel(requestId, krs);
+
+        // when
+        RepliesModel result = krsService.receiveKrsNumber(krsNumberModel);
+
+        // then
+        assertEquals(Status.NOT_FOUND, result.getStatus());
+        assertEquals("KRS 1231231231 not found", result.getErrorMessage());
+        assertEquals(ErrorCode.NOT_FOUND, result.getErrorCode());
+        assertNull(result.getPayload());
+        assertEquals(requestId, result.getRequestId());
+        verify(krsRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldReturnFailedWhenClientThrowsOtherPermanentException() throws PermanentApiException, IOException, InterruptedException {
+        // given
+        String krs = "1231231231";
+        when(krsClient.getData(krs)).thenThrow(
+                new PermanentApiException("Wrong json from KRS API", ErrorCode.BAD_RESPONSE)
         );
         UUID requestId = UUID.randomUUID();
         KRSNumberModel krsNumberModel = new KRSNumberModel(requestId, krs);
@@ -138,7 +161,8 @@ public class KrsServiceTest {
 
         // then
         assertEquals(Status.FAILED, result.getStatus());
-        assertEquals("KRS 1231231231 not found", result.getErrorMessage());
+        assertEquals("Wrong json from KRS API", result.getErrorMessage());
+        assertEquals(ErrorCode.BAD_RESPONSE, result.getErrorCode());
         assertNull(result.getPayload());
         assertEquals(requestId, result.getRequestId());
         verify(krsRepository, never()).save(any());
@@ -162,6 +186,8 @@ public class KrsServiceTest {
 
         // then
         assertTrue(tx.getMessage().contains("timeout"));
+        // plain IOException (not HttpTimeoutException) = API unreachable
+        assertEquals(ErrorCode.UNAVAILABLE, tx.getErrorCode());
         verify(krsRepository, never()).save(any());
     }
 
