@@ -6,6 +6,7 @@ import { buildSignals } from '../../signals'
 import { formatDate, formatMoney, joinParts } from '../../format'
 import { ceidgAddress, ceidgOwner, ceidgStatusLabel, formatPkdCode, payloadOf, raportKind, sourceOf } from '../../raport'
 import { Badge, Card, Fields, Notice } from '../ui'
+import { SourceErrorNotice } from '../SourceGate'
 
 type Props = { raport: RaportDto; onTabChange: (tab: TabId) => void }
 
@@ -170,10 +171,7 @@ function AiSummaryCard({ raport, onRequested }: { raport: RaportDto; onRequested
       {s?.status === 'PENDING' && <Notice level="wait">Model generuje opis… to może potrwać nawet kilka minut.</Notice>}
       {s?.status === 'FAILED' && (
         <div className="stack">
-          <Notice level="error">
-            Nie udało się wygenerować opisu.
-            {s.errorMessage ? ` ${s.errorMessage}` : ''}
-          </Notice>
+          <SourceErrorNotice source="AI" s={s} fallback="Nie udało się wygenerować opisu." />
           {/* backend re-sends only when the AI row is FAILED (it is reset to PENDING) */}
           <AiRequestButton raport={raport} onRequested={onRequested} label="Spróbuj ponownie" />
         </div>

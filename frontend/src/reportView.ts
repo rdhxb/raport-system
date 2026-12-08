@@ -2,6 +2,7 @@
 import type { RaportDto, Source } from './types'
 import type { TabId } from './tabs'
 import { formatDate, formatDateTime, plural } from './format'
+import { errorShort, notFoundShort } from './sourceError'
 import { financeStatements, financeTable, financeYears, isOldFinanceFormat } from './finance'
 import {
   ceidgAddress,
@@ -64,14 +65,9 @@ export function describeSource(raport: RaportDto, source: Source): { state: Sour
       : { state: 'wait', detail: 'Czeka na NIP z KRS' }
   }
   if (s.status === 'PENDING') return { state: 'wait', detail: 'Pobieranie…' }
-  if (s.status === 'FAILED') return { state: 'error', detail: 'Błąd pobierania' }
-  if (s.status === 'SKIPPED') {
-    // ceidg-service NOT_FOUND – the NIP has no sole-proprietorship entry;
-    // finance-service NOT_FOUND – nobody uploaded a statement for this KRS
-    if (source === 'CEIDG') return { state: 'error', detail: 'Brak wpisu – to nie JDG' }
-    if (source === 'FINANCE') return { state: 'error', detail: 'Brak wgranego sprawozdania' }
-    return { state: 'error', detail: 'Pominięto' }
-  }
+  if (s.status === 'FAILED') return { state: 'error', detail: errorShort(s.errorCode) }
+  // SKIPPED = service replied NOT_FOUND (e.g. CEIDG: not a sole proprietorship, FINANCE: nothing uploaded)
+  if (s.status === 'SKIPPED') return { state: 'error', detail: notFoundShort(source) }
 
   switch (source) {
     case 'KRS': {

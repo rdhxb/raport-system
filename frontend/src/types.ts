@@ -7,12 +7,24 @@ export type SourceStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'SKIPPED'
 // rdhxb.common.base.Source
 export type Source = 'KRS' | 'WL' | 'CRBR' | 'CEIDG' | 'SUDOP' | 'FINANCE' | 'AI'
 
+// rdhxb.common.base.ErrorCode – why a source failed; null on SUCCESS and in reports saved before it existed
+export type ErrorCode =
+  | 'NOT_FOUND'
+  | 'RATE_LIMIT'
+  | 'UNAVAILABLE'
+  | 'TIMEOUT'
+  | 'AUTH'
+  | 'BAD_RESPONSE'
+  | 'INVALID_INPUT'
+  | 'INTERNAL'
+
 // rdhxb.raportservice.dto.RaportSourceDto
 export type RaportSourceDto = {
   source: Source
   status: SourceStatus
-  errorMessage: string | null
+  errorMessage: string | null // technical, for "Szczegóły techniczne" only
   payload: unknown
+  errorCode: ErrorCode | null
 }
 
 // rdhxb.raportservice.model.GeneratedFrom

@@ -4,6 +4,7 @@ import { ApiError, requestSudop } from '../../api'
 import { formatDate, formatMoney, joinParts, plural } from '../../format'
 import { payloadOf, raportKind, sourceOf, sudopTotals } from '../../raport'
 import { Card, Expandable, Notice } from '../ui'
+import { SourceErrorNotice } from '../SourceGate'
 
 type Props = { raport: RaportDto; onRequested: () => void }
 
@@ -26,7 +27,7 @@ export function SudopTab({ raport, onRequested }: Props) {
     case 'FAILED':
       return (
         <div className="stack">
-          <Notice level="error">Nie udało się pobrać danych z SUDOP. {s.errorMessage}</Notice>
+          <SourceErrorNotice source="SUDOP" s={s} />
           <RequestButton raport={raport} onRequested={onRequested} label="Spróbuj ponownie" />
         </div>
       )

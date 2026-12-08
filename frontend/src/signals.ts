@@ -5,7 +5,6 @@ import type { TabId } from './tabs'
 import { formatDate, formatMoney, plural } from './format'
 import { financePeriod, financeStatements, financeTable, financeYears } from './finance'
 import {
-  SOURCE_LABEL,
   SOURCES_OF,
   ceidgStatusLabel,
   groupBeneficiaries,
@@ -15,6 +14,7 @@ import {
   sourceOf,
   sudopTotals,
 } from './raport'
+import { errorText, notFoundText } from './sourceError'
 
 export type SignalLevel = 'ok' | 'warn' | 'error' | 'info'
 
@@ -38,11 +38,11 @@ export function buildSignals(raport: RaportDto): Signal[] {
   for (const source of SOURCES_OF[kind]) {
     const s = sourceOf(raport, source)
     if (s?.status === 'FAILED') {
-      signals.push({
-        level: 'error',
-        text: `Nie udało się pobrać danych z ${SOURCE_LABEL[source]}${s.errorMessage ? `: ${s.errorMessage}` : ''}`,
-        tab: TAB_OF[source],
-      })
+      signals.push({ level: 'error', text: errorText(source, s.errorCode), tab: TAB_OF[source] })
+    }
+    // KRS / WL replied NOT_FOUND; CEIDG and FINANCE have their own signals below
+    if (s?.status === 'SKIPPED' && (source === 'KRS' || source === 'WL')) {
+      signals.push({ level: 'warn', text: notFoundText(source), tab: TAB_OF[source] })
     }
   }
 
@@ -179,7 +179,7 @@ function sudopSignals(raport: RaportDto): Signal[] {
   const s = sourceOf(raport, 'SUDOP')
   if (!s) return []
   if (s.status === 'FAILED') {
-    return [{ level: 'error', text: `Nie udało się pobrać danych z SUDOP${s.errorMessage ? `: ${s.errorMessage}` : ''}`, tab: 'sudop' }]
+    return [{ level: 'error', text: errorText('SUDOP', s.errorCode), tab: 'sudop' }]
   }
   // SKIPPED = sudop-service replied NOT_FOUND (zero results for this NIP)
   if (s.status === 'SKIPPED') return [{ level: 'info', text: 'Brak pomocy publicznej w SUDOP', tab: 'sudop' }]

@@ -19,6 +19,7 @@ import {
 } from '../../finance'
 import { payloadOf, sourceOf } from '../../raport'
 import { Card, CopyButton, ExternalIcon, Fields, FileIcon, Notice } from '../ui'
+import { SourceErrorNotice } from '../SourceGate'
 import { FinanceCharts } from './FinanceCharts'
 
 type Props = { raport: RaportDto; onCheckCompany: (krs: string) => Promise<void> }
@@ -52,7 +53,7 @@ export function FinanceTab({ raport, onCheckCompany }: Props) {
     case 'FAILED':
       return (
         <div className="stack">
-          <Notice level="error">Nie udało się pobrać sprawozdania. {s.errorMessage}</Notice>
+          <SourceErrorNotice source="FINANCE" s={s} fallback="Nie udało się pobrać sprawozdania." />
           {upload}
         </div>
       )

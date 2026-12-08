@@ -418,6 +418,22 @@
   border-color: transparent;
 }
 
+/* raw backend message under a friendly error, folded by default */
+.error-details {
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.error-details summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.error-details .mono {
+  display: block;
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+
 .spinner {
   width: 14px;
   height: 14px;
