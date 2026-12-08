@@ -7,6 +7,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import rdhxb.common.base.ErrorCode;
 import rdhxb.common.base.Source;
 import rdhxb.raportservice.entity.Raport;
 import rdhxb.raportservice.entity.RaportSource;
@@ -68,6 +69,7 @@ public class SchedulePendingSourceRaportTest {
         // KRS source marked as FAILED with timeout message
         assertEquals(SourceStatus.FAILED, krsSource.getStatus());
         assertEquals("Timeout set status FAILED", krsSource.getErrorMessage());
+        assertEquals(ErrorCode.TIMEOUT, krsSource.getErrorCode());
 
         // raport checked for completion once
         verify(raportService, times(1)).markDoneIfComplete(requestId);
@@ -97,6 +99,7 @@ public class SchedulePendingSourceRaportTest {
         // SUDOP source untouched
         assertEquals(SourceStatus.PENDING, sudopSource.getStatus());
         assertNull(sudopSource.getErrorMessage());
+        assertNull(sudopSource.getErrorCode());
 
         // raport not checked
         verify(raportService, never()).markDoneIfComplete(any());

@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import rdhxb.common.base.ErrorCode;
 import rdhxb.common.base.Source;
 import rdhxb.raportservice.entity.RaportSource;
 import rdhxb.raportservice.model.SourceStatus;
@@ -40,6 +41,7 @@ public class SchedulePendingSourceRaport {
                     source.setStatus(SourceStatus.FAILED);
                     source.setErrorMessage("Timeout set status FAILED");
                     uuidSet.add(source.getRaport().getRequestId());
+                    source.setErrorCode(ErrorCode.TIMEOUT);
                 }
             }
             for (UUID uuid : uuidSet){
