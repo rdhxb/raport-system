@@ -2,6 +2,7 @@ package rdhxb.raportservice.service;
 
 import org.junit.jupiter.api.Test;
 
+import rdhxb.common.base.ErrorCode;
 import rdhxb.common.base.Source;
 import rdhxb.common.summary.SummaryData;
 import rdhxb.raportservice.dto.RaportDto;
@@ -55,10 +56,10 @@ public class RaportSourceToSummaryDataServiceTest {
                 """;
 
         List<RaportSourceDto> sources = new ArrayList<>();
-        sources.add(new RaportSourceDto(Source.KRS, SourceStatus.SUCCESS, null, krsPayload));
-        sources.add(new RaportSourceDto(Source.WL, SourceStatus.SUCCESS, null, wlPayload));
-        sources.add(new RaportSourceDto(Source.CEIDG, SourceStatus.SUCCESS, null, ceidgPayload));
-        sources.add(new RaportSourceDto(Source.CRBR, SourceStatus.SUCCESS, null, crbrPayload));
+        sources.add(new RaportSourceDto(Source.KRS, SourceStatus.SUCCESS, null, krsPayload, null));
+        sources.add(new RaportSourceDto(Source.WL, SourceStatus.SUCCESS, null, wlPayload, null));
+        sources.add(new RaportSourceDto(Source.CEIDG, SourceStatus.SUCCESS, null, ceidgPayload, null));
+        sources.add(new RaportSourceDto(Source.CRBR, SourceStatus.SUCCESS, null, crbrPayload, null));
 
         RaportDto raportDto = new RaportDto(requestId, RaportStatus.DONE, completedAt, sources,
                 GeneratedFrom.KRS, "0000123456", "1234567890");
@@ -78,8 +79,8 @@ public class RaportSourceToSummaryDataServiceTest {
     void shouldIgnoreSourcesWithoutMapping(){
         // given
         List<RaportSourceDto> sources = List.of(
-                new RaportSourceDto(Source.AI, SourceStatus.SUCCESS, null, "\"tekst\""),
-                new RaportSourceDto(Source.FINANCE, SourceStatus.SUCCESS, null, "{\"anything\": 1}")
+                new RaportSourceDto(Source.AI, SourceStatus.SUCCESS, null, "\"tekst\"", null),
+                new RaportSourceDto(Source.FINANCE, SourceStatus.SUCCESS, null, "{\"anything\": 1}", null)
         );
         RaportDto raportDto = raportWithSources(sources);
 
@@ -100,9 +101,9 @@ public class RaportSourceToSummaryDataServiceTest {
         // given
         List<RaportSourceDto> sources = List.of(
                 // FAILED source has text "null" as payload in db
-                new RaportSourceDto(Source.KRS, SourceStatus.FAILED, "KRS API error", "null"),
+                new RaportSourceDto(Source.KRS, SourceStatus.FAILED, "KRS API error", "null", ErrorCode.INTERNAL),
                 // PENDING source has no payload at all (Java null)
-                new RaportSourceDto(Source.CRBR, SourceStatus.PENDING, null, null)
+                new RaportSourceDto(Source.CRBR, SourceStatus.PENDING, null, null, null)
         );
         RaportDto raportDto = raportWithSources(sources);
 
@@ -133,7 +134,7 @@ public class RaportSourceToSummaryDataServiceTest {
                 ]
                 """;
         List<RaportSourceDto> sources = List.of(
-                new RaportSourceDto(Source.SUDOP, SourceStatus.SUCCESS, null, sudopPayload)
+                new RaportSourceDto(Source.SUDOP, SourceStatus.SUCCESS, null, sudopPayload, null)
         );
         RaportDto raportDto = raportWithSources(sources);
 

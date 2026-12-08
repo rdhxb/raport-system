@@ -12,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import rdhxb.common.base.ErrorCode;
 import rdhxb.common.base.RepliesModel;
 import rdhxb.common.base.Source;
 import rdhxb.common.base.Status;
@@ -298,6 +299,7 @@ public class RaportServiceTest {
         replies.setRequestId(requestId);
         replies.setSource(Source.CRBR);
         replies.setErrorMessage("Error message !");
+        replies.setErrorCode(ErrorCode.UNAVAILABLE);
 
         // stubs
         when(raportSourceRepository.findByRaportRequestIdAndSource(requestId, Source.CRBR)).thenReturn(Optional.of(raportSource));
@@ -311,6 +313,7 @@ public class RaportServiceTest {
         assertEquals(expectedStatus, raportSource.getStatus());
         assertNotNull(raportSource.getReceivedAt());
         assertEquals(replies.getErrorMessage(), raportSource.getErrorMessage());
+        assertEquals(ErrorCode.UNAVAILABLE, raportSource.getErrorCode());
         verify(raportSourceRepository).save(raportSource);
 
     }
@@ -509,6 +512,7 @@ public class RaportServiceTest {
         failedSource.setStatus(SourceStatus.FAILED);
         failedSource.setRaport(raport);
         failedSource.setErrorMessage("Timeout");
+        failedSource.setErrorCode(ErrorCode.TIMEOUT);
         failedSource.setPayload("{}");
         failedSource.setReceivedAt(Instant.parse("2026-01-01T10:00:00Z"));
 
@@ -523,6 +527,7 @@ public class RaportServiceTest {
 
         assertEquals(SourceStatus.PENDING, failedSource.getStatus());
         assertNull(failedSource.getErrorMessage());
+        assertNull(failedSource.getErrorCode());
         assertNull(failedSource.getPayload());
         assertNull(failedSource.getReceivedAt());
 
@@ -550,6 +555,7 @@ public class RaportServiceTest {
         failedSource.setStatus(SourceStatus.FAILED);
         failedSource.setRaport(raport);
         failedSource.setErrorMessage("Timeout");
+        failedSource.setErrorCode(ErrorCode.TIMEOUT);
         failedSource.setPayload("{}");
         failedSource.setReceivedAt(Instant.parse("2026-01-01T10:00:00Z"));
 
@@ -569,6 +575,7 @@ public class RaportServiceTest {
         // failed source reset to PENDING with old data cleared
         assertEquals(SourceStatus.PENDING, failedSource.getStatus());
         assertNull(failedSource.getErrorMessage());
+        assertNull(failedSource.getErrorCode());
         assertNull(failedSource.getPayload());
         assertNull(failedSource.getReceivedAt());
 
@@ -615,7 +622,7 @@ public class RaportServiceTest {
         raport.setCompletedAt(completedAt);
 
         List<RaportSourceDto> sourcesDto = List.of(
-                new RaportSourceDto(Source.KRS, SourceStatus.SUCCESS, null, "{}")
+                new RaportSourceDto(Source.KRS, SourceStatus.SUCCESS, null, "{}",null)
         );
 
         when(raportRepository.findById(requestId)).thenReturn(Optional.of(raport));

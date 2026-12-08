@@ -65,7 +65,7 @@ public class RaportControllerTest {
                 requestId,
                 RaportStatus.DONE,
                 Instant.now(),
-                List.of(new RaportSourceDto(Source.KRS, SourceStatus.SUCCESS, null, "{\"a\":1}")),
+                List.of(new RaportSourceDto(Source.KRS, SourceStatus.SUCCESS, null, "{\"a\":1}",null)),
                 GeneratedFrom.KRS,
                 "0000011111",
                 "1234567890"

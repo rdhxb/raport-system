@@ -205,6 +205,7 @@ public class RaportService {
             raportSource.setErrorMessage(null);
             raportSource.setPayload(null);
             raportSource.setReceivedAt(null);
+            raportSource.setErrorCode(null);
         }else {
             raportSource = new RaportSource();
             raportSource.setSource(Source.SUDOP);
@@ -250,6 +251,7 @@ public class RaportService {
         raportSource.setPayload(mapper.writeValueAsString(replies.getPayload()));
         raportSource.setStatus(sourceStatus);
         raportSource.setErrorMessage(replies.getErrorMessage());
+        raportSource.setErrorCode(replies.getErrorCode());
         raportSourceRepository.save(raportSource);
     }
 
@@ -269,6 +271,7 @@ public class RaportService {
             raportSource.setErrorMessage(null);
             raportSource.setPayload(null);
             raportSource.setReceivedAt(null);
+            raportSource.setErrorCode(null);
 
             raportSource.setStatus(SourceStatus.PENDING);
             raportSourceRepository.save(raportSource);

@@ -11,6 +11,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
+import rdhxb.common.base.ErrorCode;
 import rdhxb.common.base.Source;
 import rdhxb.raportservice.dto.RaportSourceDto;
 import rdhxb.raportservice.entity.Raport;
@@ -103,6 +104,7 @@ public class RaportRepositoryTest {
         raportSource.setStatus(status);
         if (status == SourceStatus.FAILED) {
             raportSource.setErrorMessage("test error");
+            raportSource.setErrorCode(ErrorCode.UNAVAILABLE);
         }
         if (status != SourceStatus.PENDING) {
             raportSource.setReceivedAt(Instant.now());
@@ -203,6 +205,7 @@ public class RaportRepositoryTest {
         RaportSourceDto failed = dtos.stream().filter(dto -> dto.source() == Source.FINANCE).findFirst().orElseThrow();
         assertThat(failed.status()).isEqualTo(SourceStatus.FAILED);
         assertThat(failed.errorMessage()).isEqualTo("test error");
+        assertThat(failed.errorCode()).isEqualTo(ErrorCode.UNAVAILABLE);
 
         // jsonb normalizes the JSON (e.g. adds spaces), so don't compare the payload as an exact string
         RaportSourceDto withPayload = dtos.stream().filter(dto -> dto.source() == Source.KRS).findFirst().orElseThrow();

@@ -19,6 +19,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 import org.testcontainers.utility.DockerImageName;
+import rdhxb.common.base.ErrorCode;
 import rdhxb.common.base.RepliesModel;
 import rdhxb.common.base.Source;
 import rdhxb.common.base.Status;
@@ -203,7 +204,7 @@ public class RabbitMqQueuesTest {
     void shouldMarkSourceFailedWhenFailedReplyArrives(){
         UUID raportId = raportService.sendKrsToExchanger("0000001234");
 
-        sendReply(raportId, Source.FINANCE, Status.FAILED, null, "API timeout");
+        sendReply(raportId, Source.FINANCE, Status.FAILED, null, "API timeout", ErrorCode.TIMEOUT);
 
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
             RaportSource finance = raportSourceRepository.findByRaportRequestIdAndSource(raportId, Source.FINANCE).orElseThrow();
@@ -212,6 +213,7 @@ public class RabbitMqQueuesTest {
 
         RaportSource finance = raportSourceRepository.findByRaportRequestIdAndSource(raportId, Source.FINANCE).orElseThrow();
         assertThat(finance.getErrorMessage()).isEqualTo("API timeout");
+        assertThat(finance.getErrorCode()).isEqualTo(ErrorCode.TIMEOUT);
         assertThat(finance.getReceivedAt()).isNotNull();
 
         // KRS and CRBR still PENDING, so the raport is not finished
@@ -319,12 +321,17 @@ public class RabbitMqQueuesTest {
 
     // pretends to be another service answering on the replies queue
     private void sendReply(UUID raportId, Source source, Status status, Object payload, String errorMessage){
+        sendReply(raportId, source, status, payload, errorMessage, null);
+    }
+
+    private void sendReply(UUID raportId, Source source, Status status, Object payload, String errorMessage, ErrorCode errorCode){
         RepliesModel reply = new RepliesModel();
         reply.setRequestId(raportId);
         reply.setSource(source);
         reply.setStatus(status);
         reply.setPayload(payload);
         reply.setErrorMessage(errorMessage);
+        reply.setErrorCode(errorCode);
         rabbitTemplate.convertAndSend(RabbitMqConfig.REPLIES, reply);
     }
 

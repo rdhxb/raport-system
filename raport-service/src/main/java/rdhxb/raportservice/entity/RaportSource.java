@@ -8,6 +8,7 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import rdhxb.common.base.ErrorCode;
 import rdhxb.common.base.Source;
 import rdhxb.raportservice.model.SourceStatus;
 
@@ -48,4 +49,7 @@ public class RaportSource {
 
     @CreationTimestamp
     private Instant createdAt;
+
+    @Enumerated(EnumType.STRING)
+    private ErrorCode errorCode;
 }
