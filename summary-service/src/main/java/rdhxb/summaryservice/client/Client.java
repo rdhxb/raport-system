@@ -60,10 +60,22 @@ public class Client {
                 .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)))
                 .build();
 
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        try {
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
-        log.info("Ollama status: {}", response.statusCode());
+            log.info("Ollama status: {}", response.statusCode());
 
-        return mapper.readTree(response.body()).path("message").path("content").asString();
+            if (response.statusCode() != 200) {
+                log.warn("Ollama returned {}: {}", response.statusCode(), response.body());
+                return null;
+            }
+
+            return mapper.readTree(response.body()).path("message").path("content").asString();
+
+        } catch (IOException e) {
+            // connect timeout, connection refused, request timeout - caller replies FAILED/UNAVAILABLE
+            log.warn("Ollama unreachable at {}", baseUrl, e);
+            return null;
+        }
     }
 }
