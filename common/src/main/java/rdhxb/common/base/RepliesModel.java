@@ -13,4 +13,5 @@ public class RepliesModel {
     private Object payload;
     private Status status;
     private String errorMessage;
+    private ErrorCode errorCode;
 }
